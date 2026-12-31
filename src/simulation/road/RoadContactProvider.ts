@@ -1,7 +1,9 @@
 import { smoothstep } from "../core/MathUtils";
 import { isPavedSurface } from "./RoadLayout";
 import type { WorldGenerator } from "../world/WorldGenerator";
+import type { SurfaceKind } from "../world/WorldTypes";
 import { cityCollision, citySurfaceAt, type CityPush } from "../world/CityLayout";
+import { surfaceGrip, type SurfaceArea, type SurfaceGrip, type SurfaceType } from "./SurfaceModel";
 
 export interface TerrainRamp {
     id: string;
@@ -61,11 +63,22 @@ export const TRAINING_GROUND_WET_AREA: WetArea = {
     muScale: 0.55,
 };
 
+const SURFACE_TYPE_BY_KIND: Record<SurfaceKind, SurfaceType> = {
+    asphalt: "dry-asphalt",
+    wet: "wet-asphalt",
+    gravel: "gravel",
+    grass: "grass",
+    dirt: "gravel",
+    snow: "snow",
+};
+
 export class RoadContactProvider {
     private wetAreas: WetArea[] = [TRAINING_GROUND_WET_AREA];
     private world: WorldGenerator | null = null;
     private citySeed: number | null = null;
     private hintS = 0;
+    private surfaceOverride: SurfaceType | null = null;
+    private surfaceAreas: SurfaceArea[] = [];
 
     constructor(readonly ramps: TerrainRamp[] = TRAINING_GROUND_RAMPS) {}
 
@@ -120,6 +133,8 @@ export class RoadContactProvider {
     }
 
     surfaceMuAt(x: number, y: number): number {
+        const override = this.explicitSurfaceAt(x, y);
+        if (override) return surfaceGrip(override).friction;
         if (this.citySeed !== null) return citySurfaceAt(x, y).mu;
         if (this.world) {
             return this.world.surfaceMuAt(x, y, this.hintS);
@@ -131,6 +146,59 @@ export class RoadContactProvider {
             }
         }
         return mu;
+    }
+
+    surfaceTypeAt(x: number, y: number): SurfaceType {
+        const override = this.explicitSurfaceAt(x, y);
+        if (override) return override;
+        if (this.citySeed !== null) {
+            const surface = citySurfaceAt(x, y);
+            if (surface.onRoad) return "dry-asphalt";
+            if (surface.onSidewalk) return "cobbles";
+            return "grass";
+        }
+        if (this.world) {
+            const projected = this.world.project(x, y, this.hintS);
+            const terrain = this.world.sampleAt(projected.s, projected.lateralM);
+            return SURFACE_TYPE_BY_KIND[terrain.surface];
+        }
+        if (!isPavedSurface(x, y)) return "gravel";
+        for (const area of this.wetAreas) {
+            if (x >= area.xMin && x <= area.xMax && y >= area.yMin && y <= area.yMax) {
+                return "wet-asphalt";
+            }
+        }
+        return "dry-asphalt";
+    }
+
+    surfaceAt(x: number, y: number): SurfaceGrip {
+        return surfaceGrip(this.surfaceTypeAt(x, y));
+    }
+
+    surfaceFrictionAt(x: number, y: number): number {
+        return this.surfaceAt(x, y).friction;
+    }
+
+    surfaceLateralGripAt(x: number, y: number): number {
+        return this.surfaceAt(x, y).lateralGrip;
+    }
+
+    setSurfaceOverride(surface: SurfaceType | null): void {
+        this.surfaceOverride = surface;
+    }
+
+    setSurfaceAreas(areas: SurfaceArea[]): void {
+        this.surfaceAreas = areas;
+    }
+
+    private explicitSurfaceAt(x: number, y: number): SurfaceType | null {
+        if (this.surfaceOverride !== null) return this.surfaceOverride;
+        for (const area of this.surfaceAreas) {
+            if (x >= area.xMin && x <= area.xMax && y >= area.yMin && y <= area.yMax) {
+                return area.surface;
+            }
+        }
+        return null;
     }
 
     rollingResistanceScaleAt(x: number, y: number): number {
@@ -219,5 +287,7 @@ export class RoadContactProvider {
 
     resetSurface(): void {
         this.wetAreas = [TRAINING_GROUND_WET_AREA];
+        this.surfaceOverride = null;
+        this.surfaceAreas = [];
     }
 }
