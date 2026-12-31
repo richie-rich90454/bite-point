@@ -517,8 +517,8 @@ button {
     bottom: 12px;
     transform: translateX(-50%) scale(var(--hud-scale));
     transform-origin: bottom center;
-    width: 545px;
-    height: 191px;
+    width: 390px;
+    height: 136px;
     pointer-events: none;
     transition:
         opacity 220ms var(--ease),
@@ -562,7 +562,7 @@ button {
 .toast-stack {
     position: absolute;
     top: auto;
-    bottom: 214px;
+    bottom: 162px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -1884,8 +1884,8 @@ button {
         display: none;
     }
     .dashboard-panel {
-        width: 94vw;
-        height: 168px;
+        width: min(390px, 86vw);
+        height: 124px;
     }
     .prompt {
         bottom: 192px;
