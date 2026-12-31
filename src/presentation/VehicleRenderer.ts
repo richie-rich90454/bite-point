@@ -294,7 +294,8 @@ export class VehicleRenderer {
     }
 
     private applyMotionBlur(enabled: boolean): void {
-        if (enabled && !this.motionBlur) {
+        // Unsupported on WebGPU in this pipeline configuration; skip instead of failing validation.
+        if (enabled && this.renderBackend !== "webgpu" && !this.motionBlur) {
             this.motionBlur = new MotionBlurPostProcess(
                 "speed-motion-blur",
                 this.scene,
