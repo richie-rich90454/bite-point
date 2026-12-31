@@ -1,5 +1,9 @@
 import { SimulatorApplication } from "./app/SimulatorApplication";
-import { createRenderEngine } from "./presentation/EngineFactory";
+import {
+    createRenderEngine,
+    replaceCanvas,
+    type RenderEngineBundle,
+} from "./presentation/EngineFactory";
 
 function registerServiceWorker(): void {
     if (!("serviceWorker" in navigator) || !import.meta.env.PROD) return;
@@ -18,11 +22,46 @@ async function boot(): Promise<void> {
         throw new Error("Application markup is incomplete.");
     }
     try {
-        // WebGPU is the default when the browser exposes a real adapter; ?webgl=1 forces WebGL2.
-        const forceWebGl = new URLSearchParams(window.location.search).get("webgl") === "1";
-        const engineBundle = await createRenderEngine(canvas, { preferWebGpu: !forceWebGl });
-        const app = new SimulatorApplication(canvas, uiRoot, engineBundle);
+        let forceWebGl = new URLSearchParams(window.location.search).get("webgl") === "1";
+        try {
+            if (window.sessionStorage.getItem("bite-point.force-webgl") === "1") forceWebGl = true;
+        } catch {
+            // Session storage can be blocked in private modes; URL flag still works.
+        }
+        let engineBundle: RenderEngineBundle = await createRenderEngine(canvas, {
+            preferWebGpu: !forceWebGl,
+        });
+        let app: SimulatorApplication;
+        try {
+            app = new SimulatorApplication(engineBundle.canvas, uiRoot, engineBundle);
+        } catch (error) {
+            if (engineBundle.backend !== "webgpu") throw error;
+            // WebGPU can initialise and still fail when building the scene; retry once on WebGL2
+            // with a fresh canvas so the old WebGPU context cannot block the fallback.
+            console.warn("WebGPU scene setup failed, retrying on WebGL2.", error);
+            engineBundle.engine.dispose();
+            const freshCanvas = replaceCanvas(engineBundle.canvas);
+            engineBundle = await createRenderEngine(freshCanvas, { preferWebGpu: false });
+            app = new SimulatorApplication(engineBundle.canvas, uiRoot, engineBundle);
+        }
         app.start();
+        if (engineBundle.backend === "webgpu") {
+            // If WebGPU initialises but never presents a frame (driver/shader stall),
+            // reload once on WebGL2 instead of leaving the user on a black canvas.
+            window.setTimeout(() => {
+                if (document.hidden) return;
+                try {
+                    const frames = window.bitePoint?.snapshot().frames ?? 0;
+                    if (frames > 0) return;
+                    window.sessionStorage.setItem("bite-point.force-webgl", "1");
+                    const url = new URL(window.location.href);
+                    url.searchParams.set("webgl", "1");
+                    window.location.replace(url.toString());
+                } catch {
+                    // Leave the page alone if session storage or navigation is unavailable.
+                }
+            }, 10000);
+        }
         registerServiceWorker();
         window.addEventListener("error", (event) => {
             console.error(event.error);

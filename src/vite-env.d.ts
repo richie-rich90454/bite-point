@@ -25,6 +25,8 @@ export interface BitePointSnapshot {
     telemetryOpen: boolean;
     replaying: boolean;
     worldMode: string;
+    renderBackend?: string;
+    frames?: number;
     roadDistance: number;
     activeChunks: number;
     fps: number;

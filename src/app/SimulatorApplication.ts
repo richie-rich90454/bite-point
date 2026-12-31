@@ -63,6 +63,7 @@ export class SimulatorApplication {
     private readonly ui: AppUI;
     private readonly canvas: HTMLCanvasElement;
     private started = false;
+    private renderedFrames = 0;
     private lastFrameMs = 0;
     private physicsMs = 0;
     private previousModal = false;
@@ -219,6 +220,7 @@ export class SimulatorApplication {
                     replaying: this.replay !== null,
                     worldMode: this.renderer.activeWorldMode,
                     renderBackend: this.renderer.renderBackend,
+                    frames: this.renderedFrames,
                     handlingMode: this.simulation.handlingMode,
                     musicKey: this.audio.currentMusicKey,
                     roadDistance: this.renderer.worldStreamer?.distanceAlongRoad ?? 0,
@@ -270,6 +272,7 @@ export class SimulatorApplication {
     }
 
     private frame(): void {
+        this.renderedFrames += 1;
         const now = performance.now();
         const delta = Math.min(0.1, Math.max(0, (now - this.lastFrameMs) / 1000));
         this.lastFrameMs = now;
