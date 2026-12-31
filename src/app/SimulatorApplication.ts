@@ -7,6 +7,7 @@ import { gearLabel } from "../simulation/vehicle/VehicleTypes";
 import { type VehicleConfig } from "../simulation/config/VehicleConfig";
 import { VehicleSimulation, type SimEvent } from "../simulation/vehicle/VehicleSimulation";
 import { RoadContactProvider } from "../simulation/road/RoadContactProvider";
+import type { SurfaceType } from "../simulation/road/SurfaceModel";
 import { WorldGenerator } from "../simulation/world/WorldGenerator";
 import { SimulationClock } from "../simulation/core/SimulationClock";
 import { VehicleRenderer } from "../presentation/VehicleRenderer";
@@ -28,6 +29,21 @@ interface ReplaySession {
     elapsedS: number;
     durationS: number;
 }
+
+const MAP_SURFACES: Record<string, SurfaceType> = {
+    "city-center": "wet-asphalt",
+    "industrial-district": "wet-asphalt",
+    "alpine-pass": "snow",
+    summit: "snow",
+    "forest-run": "wet-asphalt",
+    "serpentine-pass": "dry-asphalt",
+    "coastal-highway": "dry-asphalt",
+    "bridge-crossing": "dry-asphalt",
+    "tunnel-run": "dry-asphalt",
+    "endless-straight": "dry-asphalt",
+    "endless-curves": "dry-asphalt",
+    "proving-ground": "dry-asphalt",
+};
 
 export class SimulatorApplication {
     private config: VehicleConfig;
@@ -152,6 +168,7 @@ export class SimulatorApplication {
             this.renderer.setWorldMode(this.selectedMap.kind === "endless" ? "endless" : "legacy");
         }
         this.renderer.applyMapAtmosphere(this.selectedMap.id);
+        this.road.setSurfaceOverride(MAP_SURFACES[this.selectedMap.id] ?? "dry-asphalt");
         const previewStart = this.previewStartFor(this.selectedMap);
         const initialScenario = this.selectedMap.kind === "endless" ? "endless" : "free-drive";
         this.scenarios.start(initialScenario, this.simulation, {
@@ -559,6 +576,7 @@ export class SimulatorApplication {
         this.renderer.setCitySeed(map.seed);
         this.renderer.setWorldMode(grid ? "city" : endless ? "endless" : "legacy");
         this.renderer.applyMapAtmosphere(map.id);
+        this.road.setSurfaceOverride(MAP_SURFACES[map.id] ?? "dry-asphalt");
         this.renderer.applySettings(this.settingsRepository.current);
         this.settingsRepository.save({ selectedMapId: map.id });
         this.ui.updateSettings(this.settingsRepository.current);
@@ -766,7 +784,6 @@ export class SimulatorApplication {
     private cycleCamera(): void {
         this.renderer.cycleCamera();
         this.syncCabinAudio();
-        this.ui.showToast(`Camera: ${this.renderer.cameraModeLabel}.`, "info");
     }
 
     private handleTouch(action: TouchAction, active: boolean): void {
