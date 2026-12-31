@@ -23,7 +23,6 @@ import {
 import { hashSeed, mulberry32 } from "../../simulation/world/SeededNoise";
 
 const LANE_WIDTH_M = (CITY_ROAD_HALF_M - CITY_MEDIAN_HALF_M) / 4;
-const VIEW_RADIUS = 2;
 const FOG_COLOR: [number, number, number] = [0.67, 0.7, 0.73];
 
 interface CityChunk {
@@ -48,6 +47,7 @@ export class CityStreamer {
     private readonly plazaMaterial: PBRMaterial;
     private readonly facades: PBRMaterial[][] = [];
     private seed = 1101;
+    private detail = 2;
     private initialized = false;
     private lastX = 0;
     private lastY = 0;
@@ -93,12 +93,18 @@ export class CityStreamer {
         else this.initialized = false;
     }
 
-    update(x: number, y: number, drawDistanceM: number): void {
+    /** 0 = low, 1 = medium, 2 = high. Detail changes rebuild chunks lazily. */
+    setDetailLevel(level: number): void {
+        const clamped = Math.max(0, Math.min(2, Math.round(level)));
+        if (clamped === this.detail) return;
+        this.detail = clamped;
+        this.clear();
+    }
+
+    update(x: number, y: number, _drawDistanceM: number): void {
         if (!this.root.isEnabled()) return;
-        const radius = Math.max(
-            1,
-            Math.min(VIEW_RADIUS, Math.round(drawDistanceM / CITY_BLOCK_M / 2)),
-        );
+        // 3x3 chunks keeps draw calls bounded; the fog closes the horizon.
+        const radius = 1;
         const cx = Math.floor(x / CITY_BLOCK_M);
         const cy = Math.floor(y / CITY_BLOCK_M);
         const moved = Math.abs(x - this.lastX) > 8 || Math.abs(y - this.lastY) > 8;
@@ -115,12 +121,15 @@ export class CityStreamer {
                 }
             }
             missing.sort((a, b) => a[2] - b[2]);
-            const budget = this.initialized ? 2 : Math.max(4, missing.length);
+            // Build a few chunks per frame so the first frame never blocks input.
+            const budget = Math.min(missing.length, this.initialized ? 2 : 3);
             const deadline = performance.now() + (this.initialized ? 4 : 8);
-            for (let index = 0; index < Math.min(budget, missing.length); index += 1) {
-                if (this.initialized && performance.now() > deadline) break;
+            let built = 0;
+            for (let index = 0; index < budget; index += 1) {
+                if (built > 0 && performance.now() > deadline) break;
                 const [gx, gy] = missing[index]!;
                 this.buildChunk(gx, gy);
+                built += 1;
             }
             for (const [key, chunk] of this.chunks) {
                 const [gx, gy] = key.split(",").map(Number) as [number, number];
@@ -129,7 +138,7 @@ export class CityStreamer {
                     this.chunks.delete(key);
                 }
             }
-            this.initialized = true;
+            this.initialized = built >= missing.length;
         }
         this.scene.fogColor.set(FOG_COLOR[0], FOG_COLOR[1], FOG_COLOR[2]);
         this.scene.fogDensity = 0.0021;
@@ -179,9 +188,9 @@ export class CityStreamer {
         this.buildMedian(root, x0, y0);
         this.buildMarkings(root, x0, y0);
         this.buildCrosswalks(root, x0, y0);
-        this.buildRoadWear(root, x0, y0, gx, gy);
+        if (this.detail >= 1) this.buildRoadWear(root, x0, y0, gx, gy);
         this.buildBuildings(root, block.buildings);
-        this.buildProps(root, x0, y0, block.plaza, gx, gy);
+        if (this.detail >= 1) this.buildProps(root, x0, y0, block.plaza, gx, gy);
         this.chunks.set(`${gx},${gy}`, { root });
     }
 
@@ -259,32 +268,6 @@ export class CityStreamer {
                 undefined,
                 this.materials.curb,
             );
-        }
-        for (let along = 15; along < CITY_BLOCK_M; along += 15) {
-            for (const side of [-1, 1]) {
-                this.box(
-                    root,
-                    "city-seam",
-                    this.materials.foundation,
-                    x0 + side * 19,
-                    y0 + along,
-                    0.064,
-                    5.6,
-                    0.015,
-                    0.08,
-                );
-                this.box(
-                    root,
-                    "city-seam",
-                    this.materials.foundation,
-                    x0 + along,
-                    y0 + side * 19,
-                    0.064,
-                    0.08,
-                    0.015,
-                    5.6,
-                );
-            }
         }
     }
 
@@ -712,34 +695,35 @@ export class CityStreamer {
             roof.isPickable = false;
             const roofTop = roofY + 0.32;
 
-            for (const sign of [-1, 1]) {
-                this.box(
-                    root,
-                    "city-parapet",
-                    this.materials.curb,
-                    building.x,
-                    building.y + sign * roofDepth * 0.5,
-                    roofTop + 0.2,
-                    roofWidth + 0.6,
-                    0.4,
-                    0.26,
-                );
-                this.box(
-                    root,
-                    "city-parapet",
-                    this.materials.curb,
-                    building.x + sign * roofWidth * 0.5,
-                    building.y,
-                    roofTop + 0.2,
-                    0.26,
-                    0.4,
-                    roofDepth + 0.6,
-                );
-            }
+            if (this.detail >= 2)
+                for (const sign of [-1, 1]) {
+                    this.box(
+                        root,
+                        "city-parapet",
+                        this.materials.curb,
+                        building.x,
+                        building.y + sign * roofDepth * 0.5,
+                        roofTop + 0.2,
+                        roofWidth + 0.6,
+                        0.4,
+                        0.26,
+                    );
+                    this.box(
+                        root,
+                        "city-parapet",
+                        this.materials.curb,
+                        building.x + sign * roofWidth * 0.5,
+                        building.y,
+                        roofTop + 0.2,
+                        0.26,
+                        0.4,
+                        roofDepth + 0.6,
+                    );
+                }
 
             const unitX = building.x + (random() - 0.5) * roofWidth * 0.45;
             const unitY = building.y + (random() - 0.5) * roofDepth * 0.45;
-            if (building.rooftop || random() < 0.35) {
+            if (this.detail >= 2 && (building.rooftop || random() < 0.35)) {
                 this.box(
                     root,
                     "city-roof-unit",
@@ -763,7 +747,7 @@ export class CityStreamer {
                     roofWidth * 0.14,
                 );
             }
-            if (random() < 0.55) {
+            if (this.detail >= 2 && random() < 0.55) {
                 const acX = building.x + (random() - 0.5) * roofWidth * 0.5;
                 const acY = building.y + (random() - 0.5) * roofDepth * 0.5;
                 this.box(
@@ -778,7 +762,7 @@ export class CityStreamer {
                     1.2,
                 );
             }
-            if (random() < 0.42) {
+            if (this.detail >= 2 && random() < 0.42) {
                 const tankX = building.x + (random() - 0.5) * roofWidth * 0.4;
                 const tankY = building.y + (random() - 0.5) * roofDepth * 0.4;
                 this.box(
@@ -813,7 +797,7 @@ export class CityStreamer {
                     2.0,
                 );
             }
-            if (building.height >= 30 || random() < 0.3) {
+            if (this.detail >= 2 && (building.height >= 30 || random() < 0.3)) {
                 const antennaX = building.x + (random() - 0.5) * roofWidth * 0.5;
                 const antennaY = building.y + (random() - 0.5) * roofDepth * 0.5;
                 const antennaHeight = 3 + random() * 4.5;
@@ -840,100 +824,107 @@ export class CityStreamer {
                 );
             }
 
-            this.facadeBox(
-                root,
-                "city-storefront",
-                this.materials.storefrontGlass,
-                frame,
-                0.11,
-                1.5,
-                0.16,
-                2.7,
-                length * 0.62,
-                -length * 0.09,
-            );
-            this.facadeBox(
-                root,
-                "city-door",
-                this.materials.roof,
-                frame,
-                0.13,
-                1.3,
-                0.2,
-                2.5,
-                1.4,
-                length * 0.29,
-            );
-            this.facadeBox(
-                root,
-                "city-awning",
-                this.materials.awning,
-                frame,
-                0.86,
-                3.05,
-                1.5,
-                0.22,
-                length * 0.78,
-            );
-            this.facadeBox(
-                root,
-                "city-sign-band",
-                this.materials.signLit,
-                frame,
-                0.14,
-                3.48,
-                0.2,
-                0.55,
-                length * 0.56,
-                length * 0.04,
-            );
-            this.facadeBox(
-                root,
-                "city-shop-glow",
-                this.materials.litWindow,
-                frame,
-                0.1,
-                2.8,
-                0.12,
-                0.12,
-                length * 0.68,
-                -length * 0.04,
-            );
-            const bladeAlong = length * 0.34;
-            const bladeX =
-                frame.axis === "x" ? frame.faceX + bladeAlong : frame.faceX + frame.out * 0.62;
-            const bladeY =
-                frame.axis === "x" ? frame.faceY + frame.out * 0.62 : frame.faceY + bladeAlong;
-            this.box(
-                root,
-                "city-blade-sign",
-                this.materials.signage,
-                bladeX,
-                bladeY,
-                4.4,
-                frame.axis === "x" ? 0.16 : 1.1,
-                0.8,
-                frame.axis === "x" ? 1.1 : 0.16,
-            );
-
-            const stripCount = 1 + Math.floor(random() * 2);
-            const maxFloor = Math.max(1, Math.floor(building.height / 3.3) - 2);
-            for (let strip = 0; strip < stripCount; strip += 1) {
-                const floor = 1 + Math.floor(random() * maxFloor);
-                const stripY = 4.2 + floor * 3.15;
-                if (stripY > building.height - 1.5) continue;
+            if (this.detail >= 2)
                 this.facadeBox(
                     root,
-                    "city-lit-strip",
+                    "city-storefront",
+                    this.materials.storefrontGlass,
+                    frame,
+                    0.11,
+                    1.5,
+                    0.16,
+                    2.7,
+                    length * 0.62,
+                    -length * 0.09,
+                );
+            if (this.detail >= 2)
+                this.facadeBox(
+                    root,
+                    "city-door",
+                    this.materials.roof,
+                    frame,
+                    0.13,
+                    1.3,
+                    0.2,
+                    2.5,
+                    1.4,
+                    length * 0.29,
+                );
+            if (this.detail >= 2)
+                this.facadeBox(
+                    root,
+                    "city-awning",
+                    this.materials.awning,
+                    frame,
+                    0.86,
+                    3.05,
+                    1.5,
+                    0.22,
+                    length * 0.78,
+                );
+            if (this.detail >= 2)
+                this.facadeBox(
+                    root,
+                    "city-sign-band",
+                    this.materials.signLit,
+                    frame,
+                    0.14,
+                    3.48,
+                    0.2,
+                    0.55,
+                    length * 0.56,
+                    length * 0.04,
+                );
+            if (this.detail >= 2)
+                this.facadeBox(
+                    root,
+                    "city-shop-glow",
                     this.materials.litWindow,
                     frame,
-                    0.09,
-                    stripY,
                     0.1,
-                    0.42 + random() * 0.35,
-                    length * (0.24 + random() * 0.34),
-                    (random() - 0.5) * length * 0.3,
+                    2.8,
+                    0.12,
+                    0.12,
+                    length * 0.68,
+                    -length * 0.04,
                 );
+            if (this.detail >= 2) {
+                const bladeAlong = length * 0.34;
+                const bladeX =
+                    frame.axis === "x" ? frame.faceX + bladeAlong : frame.faceX + frame.out * 0.62;
+                const bladeY =
+                    frame.axis === "x" ? frame.faceY + frame.out * 0.62 : frame.faceY + bladeAlong;
+                this.box(
+                    root,
+                    "city-blade-sign",
+                    this.materials.signage,
+                    bladeX,
+                    bladeY,
+                    4.4,
+                    frame.axis === "x" ? 0.16 : 1.1,
+                    0.8,
+                    frame.axis === "x" ? 1.1 : 0.16,
+                );
+
+                const stripCount = 1 + Math.floor(random() * 2);
+                const maxFloor = Math.max(1, Math.floor(building.height / 3.3) - 2);
+                for (let strip = 0; strip < stripCount; strip += 1) {
+                    const floor = 1 + Math.floor(random() * maxFloor);
+                    const stripY = 4.2 + floor * 3.15;
+                    if (stripY > building.height - 1.5) continue;
+                    this.facadeBox(
+                        root,
+                        "city-lit-strip",
+                        this.materials.litWindow,
+                        frame,
+                        0.09,
+                        stripY,
+                        0.1,
+                        0.42 + random() * 0.35,
+                        length * (0.24 + random() * 0.34),
+                        (random() - 0.5) * length * 0.3,
+                    );
+                }
             }
         }
     }
@@ -1050,7 +1041,7 @@ export class CityStreamer {
         }
         if (!plaza) {
             for (const side of [-1, 1]) {
-                for (const along of [14, 106]) {
+                for (const along of [20]) {
                     this.streetlight(
                         root,
                         x0 + side * (CITY_ROAD_HALF_M + 2.2),
@@ -1067,34 +1058,22 @@ export class CityStreamer {
                     );
                 }
             }
-            const carSlots = [
-                [x0 + CITY_ROAD_HALF_M - 1.7, y0 + 32, Math.PI / 2],
-                [x0 - CITY_ROAD_HALF_M + 1.7, y0 + 84, -Math.PI / 2],
-                [x0 + 72, y0 + CITY_ROAD_HALF_M - 1.7, 0],
-                [x0 + 24, y0 - CITY_ROAD_HALF_M + 1.7, Math.PI],
-            ] as const;
+            const carSlots = [[x0 + CITY_ROAD_HALF_M - 1.7, y0 + 32, Math.PI / 2]] as const;
             for (let index = 0; index < carSlots.length; index += 1) {
                 const slot = carSlots[index]!;
-                if (index > 1 && random() < 0.45) continue;
+                if (index > 0 && random() < 0.45) continue;
                 this.parkedCar(root, slot[0], slot[1], slot[2], random);
             }
-            this.sidewalkFurniture(root, x0, y0, random);
         }
         const state = Math.floor(random() * 3);
         const corner = CITY_ROAD_HALF_M + 1.4;
-        if (random() < 0.8) {
+        if (random() < 0.85) {
             this.trafficSignal(root, x0 + corner, y0 + corner, state, Math.PI);
         }
-        if (random() < 0.8) {
+        if (random() < 0.65) {
             this.trafficSignal(root, x0 - corner, y0 - corner, (state + 1) % 3, 0);
         }
-        if (random() < 0.6) {
-            this.trafficSignal(root, x0 + corner, y0 - corner, (state + 2) % 3, Math.PI / 2);
-        }
-        if (random() < 0.6) {
-            this.trafficSignal(root, x0 - corner, y0 + corner, state, -Math.PI / 2);
-        }
-        for (let index = 0; index < (plaza ? 4 : 3); index += 1) {
+        for (let index = 0; index < 2; index += 1) {
             this.tree(
                 root,
                 x0 + 20 + random() * 80,
@@ -1103,7 +1082,7 @@ export class CityStreamer {
                 random,
             );
         }
-        if (plaza) this.buildPlaza(root, x0, y0);
+        if (plaza && this.detail >= 2) this.buildPlaza(root, x0, y0);
     }
 
     private buildPlaza(root: TransformNode, x0: number, y0: number): void {

@@ -282,6 +282,7 @@ export class VehicleRenderer {
         this.scene.shadowsEnabled = settings.shadows && this.adaptiveLevel < 2;
         this.effects?.apply(settings, this.adaptiveLevel);
         this.tuneRoadSurface(this.wetSurface);
+        this.cityStreamer.setDetailLevel(settings.quality === "low" ? 0 : 1);
         this.applyMotionBlur(
             settings.motionBlur && settings.quality !== "low" && this.adaptiveLevel < 2,
         );
@@ -398,15 +399,17 @@ export class VehicleRenderer {
         const medium = this.lastSettings.quality === "medium";
         this.trafficSystem = new CityTrafficSystem({
             seed,
-            maxVehicles: low ? 12 : medium ? 20 : 30,
-            spawnRadius: low ? 130 : medium ? 160 : 190,
-            despawnRadius: low ? 170 : medium ? 200 : 240,
+            maxVehicles: low ? 6 : medium ? 9 : 12,
+            spawnMinRadius: 40,
+            spawnRadius: low ? 95 : medium ? 120 : 140,
+            despawnRadius: low ? 130 : medium ? 155 : 180,
         });
         this.pedestrianSystem = new PedestrianSystem({
             seed: seed ^ 0x5f3759df,
-            maxPedestrians: low ? 14 : 40,
-            spawnRadius: low ? 80 : 115,
-            despawnRadius: low ? 110 : 160,
+            maxPedestrians: low ? 8 : medium ? 12 : 16,
+            spawnMinRadius: 24,
+            spawnRadius: low ? 70 : medium ? 90 : 105,
+            despawnRadius: low ? 100 : medium ? 120 : 140,
         });
     }
 
