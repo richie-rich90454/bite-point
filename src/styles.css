@@ -2043,34 +2043,45 @@ button {
     position: absolute;
     inset: auto 0 0 0;
     z-index: 3;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 10px;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+        "actions actions actions"
+        "steer . pedals";
+    align-items: end;
+    gap: 8px 10px;
     padding: 12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom))
         calc(12px + env(safe-area-inset-left));
     pointer-events: none;
 }
 
 .touch-capable .touch-controls {
-    display: flex;
+    display: grid;
 }
 
-.touch-steer,
-.touch-pedals {
+.touch-steer {
+    grid-area: steer;
     display: flex;
     gap: 8px;
     align-items: flex-end;
 }
 
-.touch-actions {
-    position: absolute;
-    left: 50%;
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
+.touch-pedals {
+    grid-area: pedals;
     display: flex;
-    flex-direction: row;
-    gap: 5px;
+    gap: 8px;
     align-items: flex-end;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    max-width: 196px;
+}
+
+.touch-actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    align-items: center;
 }
 
 .touch-button {
@@ -2162,18 +2173,52 @@ button {
 
 @media (max-width: 700px) {
     .touch-button {
-        width: 64px;
-        height: 64px;
-        font-size: 13px;
-    }
-    .touch-button.small {
-        width: 58px;
-        height: 32px;
+        width: 62px;
+        height: 62px;
         font-size: 12px;
     }
+    .touch-button.small {
+        width: auto;
+        min-width: 56px;
+        height: 30px;
+        font-size: 11px;
+        padding: 0 8px;
+    }
     .touch-button.throttle {
-        width: 80px;
-        height: 80px;
+        width: 78px;
+        height: 78px;
+    }
+    .touch-steer {
+        gap: 6px;
+    }
+    .touch-pedals {
+        gap: 6px;
+        max-width: 170px;
+    }
+    .touch-actions {
+        gap: 4px;
+    }
+    .touch-capable .scenario-card {
+        width: min(170px, 46vw);
+        padding: 9px 10px;
+    }
+    .touch-capable .scenario-status {
+        display: none;
+    }
+    .touch-capable .exterior-instruments {
+        top: 56px;
+        right: 10px;
+        width: 150px;
+        padding: 8px 10px;
+    }
+    .touch-capable .exterior-speed b {
+        font-size: 28px;
+    }
+    .touch-capable .exterior-speed strong {
+        font-size: 20px;
+    }
+    .touch-capable .exterior-rev-label {
+        font-size: 10px;
     }
     .touch-capable .dashboard-panel {
         width: 58vw;
