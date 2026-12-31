@@ -1,15 +1,14 @@
 import type { VehicleRenderState } from "../simulation/vehicle/VehicleTypes";
 import type { SpeedUnits } from "../settings/SettingsRepository";
 
-const AMBER = "#e8b04b";
-const AMBER_BRIGHT = "#f2c56d";
-const AMBER_DIM = "rgba(232, 176, 75, 0.28)";
-const AMBER_FAINT = "rgba(232, 176, 75, 0.12)";
-const TEXT = "#e9edef";
-const TEXT_SECONDARY = "#c3cbd0";
-const MUTED = "rgba(195, 203, 208, 0.58)";
-const RED = "#e07a6a";
-const SAGE = "#86b58a";
+const AMBER = "#d4a24f";
+const AMBER_BRIGHT = "#ecc27a";
+const AMBER_DIM = "rgba(212, 162, 79, 0.3)";
+const TEXT = "#eef1f3";
+const TEXT_SECONDARY = "#c5ccd1";
+const MUTED = "rgba(197, 204, 209, 0.6)";
+const RED = "#e0806f";
+const SAGE = "#8bc78f";
 const FONT = "'Noto Sans'";
 const DEFAULT_SPEEDOMETER_MAX_KPH = 260;
 
@@ -87,20 +86,50 @@ export class DashboardPresenter {
 
         this.drawPlaque();
         this.drawShiftLights(state);
-        this.drawTachometer(state, 122, 106);
-        this.drawSpeedometer(state, 282, 101);
-        this.drawGear(state, 426, 74, shifterGrabbed);
-        this.drawPedals(state, 446, 128);
-        this.drawShifter(state, 347, 160);
+        this.drawTachometer(state, 122, 108);
+        this.drawSpeedometer(state, 282, 104);
+        this.drawGear(state, 426, 76, shifterGrabbed);
+        this.drawPedals(state, 448, 130);
+        this.drawShifter(state, 347, 164);
 
         context.restore();
+    }
+
+    private drawPlaque(): void {
+        const context = this.context;
+        const fill = context.createLinearGradient(0, 4, 0, 196);
+        fill.addColorStop(0, "rgba(24, 27, 31, 0.97)");
+        fill.addColorStop(0.5, "rgba(15, 18, 21, 0.97)");
+        fill.addColorStop(1, "rgba(8, 10, 12, 0.98)");
+        roundedRect(context, 12, 4, 536, 192, 10);
+        context.fillStyle = fill;
+        context.fill();
+        context.strokeStyle = "rgba(255, 255, 255, 0.09)";
+        context.lineWidth = 1;
+        context.stroke();
+
+        const sheen = context.createLinearGradient(0, 4, 0, 42);
+        sheen.addColorStop(0, "rgba(255, 255, 255, 0.06)");
+        sheen.addColorStop(1, "rgba(255, 255, 255, 0)");
+        roundedRect(context, 13, 5, 534, 36, 9);
+        context.fillStyle = sheen;
+        context.fill();
+
+        context.fillStyle = AMBER;
+        context.font = `600 12px ${FONT}`;
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText("Bite Point", 280, 17);
+        context.fillStyle = MUTED;
+        context.font = `400 11px ${FONT}`;
+        context.fillText("Instrument cluster", 280, 30);
     }
 
     private drawShiftLights(state: VehicleRenderState): void {
         const context = this.context;
         const count = 9;
-        const width = 9;
-        const gap = 3;
+        const width = 12;
+        const gap = 4;
         const total = count * width + (count - 1) * gap;
         const startX = 280 - total / 2;
         const fraction = Math.min(1, Math.max(0, state.rpm / this.maxRpm));
@@ -111,56 +140,20 @@ export class DashboardPresenter {
             context.fillStyle = lit ? color : "rgba(255,255,255,0.08)";
             if (lit) {
                 context.shadowColor = color;
-                context.shadowBlur = 10;
+                context.shadowBlur = 8;
             }
-            context.fillRect(startX + index * (width + gap), 36, width, 5);
+            roundedRect(context, startX + index * (width + gap), 38, width, 4, 2);
+            context.fill();
             context.shadowBlur = 0;
         }
+        context.shadowColor = "transparent";
         if (state.fuelCut) {
             context.fillStyle = RED;
-            context.font = `700 6px ${FONT}`;
+            context.font = `600 11px ${FONT}`;
             context.textAlign = "center";
             context.textBaseline = "middle";
-            context.fillText("Limiter", 280, 47);
+            context.fillText("Limiter", 280, 52);
         }
-    }
-
-    private drawPlaque(): void {
-        const context = this.context;
-        context.fillStyle = "rgba(16, 20, 23, 0.96)";
-        context.fillRect(12, 4, 536, 192);
-        context.strokeStyle = AMBER_DIM;
-        context.lineWidth = 1;
-        context.strokeRect(12.5, 4.5, 535, 191);
-        context.strokeStyle = AMBER_FAINT;
-        context.strokeRect(17.5, 9.5, 525, 181);
-
-        context.strokeStyle = "rgba(232, 176, 75, 0.5)";
-        context.lineWidth = 1;
-        for (const [x, y, dx, dy] of [
-            [23, 15, 10, 0],
-            [23, 15, 0, 7],
-            [517, 15, 10, 0],
-            [527, 15, 0, 7],
-            [23, 185, 10, 0],
-            [23, 178, 0, 7],
-            [517, 185, 10, 0],
-            [527, 178, 0, 7],
-        ] as Array<[number, number, number, number]>) {
-            context.beginPath();
-            context.moveTo(x, y);
-            context.lineTo(x + dx, y + dy);
-            context.stroke();
-        }
-
-        context.fillStyle = AMBER;
-        context.font = `600 7px ${FONT}`;
-        context.textAlign = "center";
-        context.textBaseline = "middle";
-        context.fillText("Bite Point", 280, 17);
-        context.fillStyle = MUTED;
-        context.font = `400 7px ${FONT}`;
-        context.fillText("Instrument panel", 280, 27);
     }
 
     private drawTachometer(state: VehicleRenderState, cx: number, cy: number): void {
@@ -168,86 +161,105 @@ export class DashboardPresenter {
         const radius = 72;
         const start = Math.PI * 0.75;
         const end = Math.PI * 2.25;
-        const fraction = Math.min(1, state.rpm / this.maxRpm);
+        const fraction = Math.min(1, Math.max(0, state.rpm / this.maxRpm));
         const redlineFraction = 0.94;
+
+        const disc = context.createRadialGradient(cx, cy - 8, 8, cx, cy, radius + 4);
+        disc.addColorStop(0, "rgba(255, 255, 255, 0.04)");
+        disc.addColorStop(1, "rgba(255, 255, 255, 0)");
+        context.beginPath();
+        context.arc(cx, cy, radius + 6, 0, Math.PI * 2);
+        context.fillStyle = disc;
+        context.fill();
 
         context.beginPath();
         context.arc(cx, cy, radius, start, end);
-        context.lineWidth = 1;
-        context.strokeStyle = "rgba(195, 203, 208, 0.22)";
+        context.lineWidth = 4;
+        context.strokeStyle = "rgba(255, 255, 255, 0.09)";
         context.stroke();
 
         context.beginPath();
-        context.arc(cx, cy, radius, start, start + (end - start) * 0.97);
-        context.lineWidth = 2;
-        context.strokeStyle = "rgba(168, 73, 66, 0.62)";
+        context.arc(cx, cy, radius, start + (end - start) * redlineFraction, end);
+        context.lineWidth = 4;
+        context.strokeStyle = "rgba(168, 73, 66, 0.55)";
         context.stroke();
 
-        context.beginPath();
-        context.arc(cx, cy, radius, start, start + (end - start) * fraction);
-        context.lineWidth = 2.4;
-        context.strokeStyle = fraction > redlineFraction ? RED : AMBER;
-        context.stroke();
+        if (fraction > 0.002) {
+            context.beginPath();
+            context.arc(cx, cy, radius, start, start + (end - start) * fraction);
+            context.lineWidth = 4;
+            context.lineCap = "round";
+            context.strokeStyle = fraction > redlineFraction ? RED : AMBER;
+            context.stroke();
+            context.lineCap = "butt";
+        }
 
         for (let index = 0; index <= 36; index += 1) {
             const angle = start + (end - start) * (index / 36);
             const major = index % 4 === 0;
-            const inner = radius - (major ? 10 : 5);
+            const inner = radius - (major ? 11 : 5);
             const outer = radius - 1;
             context.beginPath();
             context.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner);
             context.lineTo(cx + Math.cos(angle) * outer, cy + Math.sin(angle) * outer);
             context.strokeStyle =
                 index / 36 >= redlineFraction
-                    ? "rgba(168, 73, 66, 0.85)"
+                    ? "rgba(168, 73, 66, 0.82)"
                     : major
-                      ? TEXT_SECONDARY
-                      : "rgba(195, 203, 208, 0.3)";
-            context.lineWidth = major ? 1.2 : 0.7;
+                      ? "rgba(197, 204, 209, 0.72)"
+                      : "rgba(197, 204, 209, 0.26)";
+            context.lineWidth = major ? 1.5 : 0.8;
             context.stroke();
         }
 
         for (let index = 1; index <= 9; index += 1) {
             const angle = start + (end - start) * (index / 9);
             context.fillStyle = index / 9 >= redlineFraction ? RED : TEXT_SECONDARY;
-            context.font = `400 11px ${FONT}`;
+            context.font = `500 13px ${FONT}`;
             context.textAlign = "center";
             context.textBaseline = "middle";
             context.fillText(
                 String(index),
-                cx + Math.cos(angle) * (radius - 22),
-                cy + Math.sin(angle) * (radius - 22),
+                cx + Math.cos(angle) * (radius - 23),
+                cy + Math.sin(angle) * (radius - 23),
             );
         }
 
         const needleAngle = start + (end - start) * fraction;
+        context.save();
+        context.shadowColor = fraction > redlineFraction ? RED : AMBER_BRIGHT;
+        context.shadowBlur = 8;
         context.beginPath();
-        context.moveTo(cx - Math.cos(needleAngle) * 8, cy - Math.sin(needleAngle) * 8);
+        context.moveTo(cx - Math.cos(needleAngle) * 10, cy - Math.sin(needleAngle) * 10);
         context.lineTo(
-            cx + Math.cos(needleAngle) * (radius - 15),
-            cy + Math.sin(needleAngle) * (radius - 15),
+            cx + Math.cos(needleAngle) * (radius - 16),
+            cy + Math.sin(needleAngle) * (radius - 16),
         );
         context.strokeStyle = fraction > redlineFraction ? RED : AMBER_BRIGHT;
-        context.lineWidth = 1.4;
+        context.lineWidth = 2.2;
+        context.lineCap = "round";
+        context.stroke();
+        context.restore();
+
+        const cap = context.createRadialGradient(cx - 1, cy - 1, 1, cx, cy, 7);
+        cap.addColorStop(0, "#5a5548");
+        cap.addColorStop(1, "#141416");
+        context.beginPath();
+        context.arc(cx, cy, 7, 0, Math.PI * 2);
+        context.fillStyle = cap;
+        context.fill();
+        context.strokeStyle = AMBER_DIM;
+        context.lineWidth = 1;
         context.stroke();
 
-        context.beginPath();
-        context.moveTo(cx, cy - 4);
-        context.lineTo(cx + 4, cy);
-        context.lineTo(cx, cy + 4);
-        context.lineTo(cx - 4, cy);
-        context.closePath();
-        context.fillStyle = AMBER;
-        context.fill();
-
         context.fillStyle = TEXT;
-        context.font = `400 17px ${FONT}`;
+        context.font = `500 18px ${FONT}`;
         context.textAlign = "center";
         context.textBaseline = "middle";
-        context.fillText(`${Math.max(0, state.rpm).toFixed(0)}`, cx, cy + 32);
+        context.fillText(`${Math.max(0, state.rpm).toFixed(0)}`, cx, cy + 35);
         context.fillStyle = MUTED;
-        context.font = `600 7px ${FONT}`;
-        context.fillText("rpm", cx, cy + 47);
+        context.font = `500 11px ${FONT}`;
+        context.fillText("rpm", cx, cy + 51);
     }
 
     private drawSpeedometer(state: VehicleRenderState, cx: number, cy: number): void {
@@ -256,105 +268,129 @@ export class DashboardPresenter {
         const displayedSpeed = imperial ? state.speedKph * 0.621371 : state.speedKph;
         const displayedMax = imperial ? this.speedometerMaxKph * 0.621371 : this.speedometerMaxKph;
         const speedFraction = Math.min(1, Math.max(0, displayedSpeed) / displayedMax);
-        context.beginPath();
-        context.arc(cx, cy - 6, 52, Math.PI * 1.18, Math.PI * 1.82);
-        context.strokeStyle = "rgba(195, 203, 208, 0.17)";
-        context.lineWidth = 1;
-        context.stroke();
-        context.beginPath();
-        context.arc(
-            cx,
-            cy - 6,
-            52,
-            Math.PI * 1.18,
-            Math.PI * 1.18 + Math.PI * 0.64 * speedFraction,
-        );
-        context.strokeStyle = AMBER_DIM;
-        context.lineWidth = 2;
-        context.stroke();
+        const arcRadius = 54;
+        const arcCenterY = cy - 6;
+        const arcStart = Math.PI * 1.18;
+        const arcSpan = Math.PI * 0.64;
 
+        context.beginPath();
+        context.arc(cx, arcCenterY, arcRadius, arcStart, arcStart + arcSpan);
+        context.strokeStyle = "rgba(255, 255, 255, 0.1)";
+        context.lineWidth = 3;
+        context.stroke();
+        if (speedFraction > 0.002) {
+            const speedArc = context.createLinearGradient(
+                cx - arcRadius,
+                arcCenterY,
+                cx + arcRadius,
+                arcCenterY,
+            );
+            speedArc.addColorStop(0, "rgba(212, 162, 79, 0.35)");
+            speedArc.addColorStop(1, AMBER);
+            context.beginPath();
+            context.arc(cx, arcCenterY, arcRadius, arcStart, arcStart + arcSpan * speedFraction);
+            context.strokeStyle = speedArc;
+            context.lineWidth = 3;
+            context.lineCap = "round";
+            context.stroke();
+            context.lineCap = "butt";
+        }
+
+        const speedText = Math.max(0, displayedSpeed).toFixed(0);
+        let fontSize = 48;
+        context.font = `500 ${fontSize}px ${FONT}`;
+        const maxWidth = 150;
+        while (fontSize > 24 && context.measureText(speedText).width > maxWidth) {
+            fontSize -= 2;
+            context.font = `500 ${fontSize}px ${FONT}`;
+        }
         context.fillStyle = TEXT;
-        context.font = `400 46px ${FONT}`;
         context.textAlign = "center";
         context.textBaseline = "middle";
-        context.fillText(displayedSpeed.toFixed(0), cx, cy + 2);
+        context.fillText(speedText, cx, cy + 1);
         context.fillStyle = MUTED;
-        context.font = `600 8px ${FONT}`;
-        context.fillText(imperial ? "mph" : "km/h", cx, cy + 31);
+        context.font = `500 12px ${FONT}`;
+        context.fillText(imperial ? "mph" : "km/h", cx, cy + 32);
 
         const surface = state.sessionSurfaceMu < 0.8 ? "Wet" : "Dry";
-        context.font = `400 9px ${FONT}`;
+        context.font = `400 12px ${FONT}`;
         context.fillStyle = state.sessionSurfaceMu < 0.8 ? SAGE : MUTED;
-        context.fillText(surface, cx, cy + 55);
+        context.fillText(surface, cx, cy + 54);
     }
 
     private drawGear(state: VehicleRenderState, x: number, y: number, grabbed: boolean): void {
         const context = this.context;
-        context.fillStyle = grabbed ? "rgba(232,176,75,0.10)" : "rgba(195,203,208,0.03)";
-        context.fillRect(x - 27, y - 39, 54, 70);
-        context.strokeStyle = grabbed ? AMBER : AMBER_DIM;
+        const boxFill = context.createLinearGradient(0, y - 40, 0, y + 30);
+        boxFill.addColorStop(0, grabbed ? "rgba(212, 162, 79, 0.16)" : "rgba(255, 255, 255, 0.045)");
+        boxFill.addColorStop(1, grabbed ? "rgba(212, 162, 79, 0.05)" : "rgba(255, 255, 255, 0.015)");
+        roundedRect(context, x - 28, y - 40, 56, 72, 5);
+        context.fillStyle = boxFill;
+        context.fill();
+        context.strokeStyle = grabbed ? AMBER : "rgba(255, 255, 255, 0.12)";
         context.lineWidth = 1;
-        context.strokeRect(x - 26.5, y - 38.5, 53, 69);
-        context.strokeStyle = AMBER_FAINT;
-        context.strokeRect(x - 22.5, y - 34.5, 45, 61);
+        context.stroke();
 
         context.fillStyle = grabbed ? AMBER_BRIGHT : TEXT;
-        context.font = `400 40px ${FONT}`;
+        context.font = `500 42px ${FONT}`;
         context.textAlign = "center";
         context.textBaseline = "middle";
         context.fillText(state.gearLabel, x, y - 2);
         const phase = state.launchControlPhase ?? "idle";
         if (phase !== "idle") {
             context.fillStyle = phase === "launched" ? SAGE : AMBER_BRIGHT;
-            context.font = `700 7px ${FONT}`;
+            context.font = `600 11px ${FONT}`;
             context.fillText(
                 phase === "holding" ? "Armed" : phase === "releasing" ? "Launch" : "Go",
                 x,
-                y + 30,
+                y + 24,
             );
             return;
         }
         context.fillStyle = MUTED;
-        context.font = `600 7px ${FONT}`;
-        context.fillText(grabbed ? "Lever" : "Gear", x, y + 23);
+        context.font = `500 11px ${FONT}`;
+        context.fillText(grabbed ? "Lever" : "Gear", x, y + 24);
     }
 
     private drawPedals(state: VehicleRenderState, x: number, y: number): void {
         const context = this.context;
-        const bars: Array<[string, number, string]> = [
-            ["C", state.clutchPedal, AMBER],
-            ["B", state.brake, RED],
-            ["T", state.throttle, SAGE],
+        const bars: Array<{ label: string; value: number; color: string }> = [
+            { label: "C", value: state.clutchPedal, color: AMBER },
+            { label: "B", value: state.brake, color: RED },
+            { label: "T", value: state.throttle, color: SAGE },
         ];
         const low = state.clutchBitePedal - state.clutchEngagementWidth / 2;
         const high = state.clutchBitePedal + state.clutchEngagementWidth / 2;
-        for (let index = 0; index < bars.length; index += 1) {
-            const [label, value, color] = bars[index]!;
-            const bx = x + index * 26;
-            context.fillStyle = "rgba(195,203,208,0.05)";
-            context.fillRect(bx, y, 13, 50);
-            context.strokeStyle = AMBER_FAINT;
+        bars.forEach((bar, index) => {
+            const bx = x + index * 28;
+            roundedRect(context, bx, y, 15, 46, 2);
+            context.fillStyle = "rgba(255, 255, 255, 0.045)";
+            context.fill();
+            context.strokeStyle = "rgba(255, 255, 255, 0.08)";
             context.lineWidth = 1;
-            context.strokeRect(bx + 0.5, y + 0.5, 12, 49);
+            context.stroke();
 
             if (index === 0) {
-                context.fillStyle = "rgba(232,176,75,0.11)";
-                context.fillRect(bx + 1, y + 50 - high * 48, 11, (high - low) * 48);
+                context.fillStyle = "rgba(212, 162, 79, 0.12)";
+                context.fillRect(bx + 1, y + 46 - high * 44, 13, (high - low) * 44);
                 context.strokeStyle = AMBER_DIM;
                 context.beginPath();
-                context.moveTo(bx - 2, y + 50 - high * 48);
-                context.lineTo(bx + 15, y + 50 - high * 48);
+                context.moveTo(bx - 2, y + 46 - high * 44);
+                context.lineTo(bx + 17, y + 46 - high * 44);
                 context.stroke();
             }
 
-            const height = Math.max(0, Math.min(1, value)) * 48;
-            context.fillStyle = color;
-            context.fillRect(bx + 2, y + 50 - height, 9, height);
-            context.fillStyle = label === "C" && value > low && value < high ? AMBER_BRIGHT : MUTED;
-            context.font = `600 7px ${FONT}`;
+            const height = Math.max(0, Math.min(1, bar.value)) * 44;
+            if (height > 0) {
+                context.fillStyle = bar.color;
+                context.fillRect(bx + 2, y + 46 - height, 11, height);
+            }
+            context.fillStyle =
+                index === 0 && bar.value > low && bar.value < high ? AMBER_BRIGHT : MUTED;
+            context.font = `500 11px ${FONT}`;
             context.textAlign = "center";
-            context.fillText(label, bx + 6.5, y + 61);
-        }
+            context.textBaseline = "middle";
+            context.fillText(bar.label, bx + 7.5, y + 56);
+        });
     }
 
     private drawShifter(state: VehicleRenderState, x: number, y: number): void {
@@ -370,7 +406,7 @@ export class DashboardPresenter {
             [2, 1, "6", 6],
             [3, -1, "R", -1],
         ];
-        context.strokeStyle = "rgba(195,203,208,0.22)";
+        context.strokeStyle = "rgba(197, 204, 209, 0.22)";
         context.lineWidth = 1;
         for (let gate = 0; gate < 4; gate += 1) {
             const gx = x + (gate - 1) * gateSpacing;
@@ -388,7 +424,7 @@ export class DashboardPresenter {
             const gx = x + (gate - 1) * gateSpacing;
             const gy = y + slot * slotHeight;
             context.fillStyle = state.gear === gear ? AMBER_BRIGHT : MUTED;
-            context.font = `400 10px ${FONT}`;
+            context.font = `500 12px ${FONT}`;
             context.textAlign = "center";
             context.textBaseline = "middle";
             context.fillText(label, gx + 7, gy);
@@ -397,12 +433,30 @@ export class DashboardPresenter {
         const leverX = x + (state.shifterGate - 1) * gateSpacing;
         const leverY = y + state.shifterSlot * slotHeight;
         context.beginPath();
-        context.moveTo(leverX, leverY - 3.4);
-        context.lineTo(leverX + 3.4, leverY);
-        context.lineTo(leverX, leverY + 3.4);
-        context.lineTo(leverX - 3.4, leverY);
+        context.moveTo(leverX, leverY - 4);
+        context.lineTo(leverX + 4, leverY);
+        context.lineTo(leverX, leverY + 4);
+        context.lineTo(leverX - 4, leverY);
         context.closePath();
         context.fillStyle = state.shifterGrabbed ? AMBER_BRIGHT : TEXT_SECONDARY;
         context.fill();
     }
+}
+
+function roundedRect(
+    context: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    radius: number,
+): void {
+    const r = Math.min(radius, width / 2, height / 2);
+    context.beginPath();
+    context.moveTo(x + r, y);
+    context.arcTo(x + width, y, x + width, y + height, r);
+    context.arcTo(x + width, y + height, x, y + height, r);
+    context.arcTo(x, y + height, x, y, r);
+    context.arcTo(x, y, x + width, y, r);
+    context.closePath();
 }
