@@ -30,6 +30,8 @@ jobs:
             # 1. Checkout
             - name: Checkout repository
               uses: actions/checkout@v7
+              with:
+                  lfs: true
 
             # 2. Make CI use pnpm latest, not the repository pin.
             # This only modifies the temporary CI checkout.

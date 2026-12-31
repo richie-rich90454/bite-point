@@ -4,8 +4,27 @@
 *.jpg binary
 *.jpeg binary
 *.glb binary
+*.gltf binary
 *.hdr binary
+*.exr binary
 *.ktx2 binary
 *.wasm binary
 *.woff binary
 *.woff2 binary
+*.ogg binary
+*.mp3 binary
+*.wav binary
+*.flac binary
+*.m4a binary
+
+# High-fidelity source assets live in Git LFS; runtime builds use compressed copies.
+*.psd filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
+src/assets/audio/**/*.wav filter=lfs diff=lfs merge=lfs -text
+src/assets/audio/**/*.flac filter=lfs diff=lfs merge=lfs -text
+src/assets/cars/**/*.glb filter=lfs diff=lfs merge=lfs -text
+src/assets/cars/**/*.gltf filter=lfs diff=lfs merge=lfs -text
+src/assets/cars/**/*.ktx2 filter=lfs diff=lfs merge=lfs -text
+src/assets/world/**/*.glb filter=lfs diff=lfs merge=lfs -text
+src/assets/world/**/*.ktx2 filter=lfs diff=lfs merge=lfs -text
+src/assets/world/**/*.hdr filter=lfs diff=lfs merge=lfs -text
