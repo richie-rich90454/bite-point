@@ -4,6 +4,7 @@ import {
     validateBindings,
     type BindingMap,
 } from "../input/bindings";
+import type { HandlingMode } from "../simulation/vehicle/DrivingMode";
 
 export type QualityPreset = "low" | "medium" | "high";
 export type TextureQuality = "low" | "medium" | "high";
@@ -47,6 +48,9 @@ export interface UserSettings {
     antiStallAssist: boolean;
     autoClutch: boolean;
     stabilityAssist: boolean;
+    handlingMode: HandlingMode;
+    absAssist: boolean;
+    tractionControl: boolean;
     speedLimiterEnabled: boolean;
     colorblindMode: ColorblindMode;
     reducedMotion: boolean;
@@ -63,6 +67,7 @@ const COLORBLIND_MODES: ReadonlyArray<ColorblindMode> = [
 ];
 const SPEED_UNITS: ReadonlyArray<SpeedUnits> = ["metric", "imperial"];
 const CLUTCH_AXES: ReadonlyArray<ClutchAxis> = ["auto", "leftTrigger", "rightTrigger", "separate"];
+const HANDLING_MODES: ReadonlyArray<HandlingMode> = ["arcade", "simulation"];
 
 export const DEFAULT_SETTINGS: UserSettings = {
     version: 2,
@@ -100,6 +105,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
     antiStallAssist: false,
     autoClutch: false,
     stabilityAssist: true,
+    handlingMode: "arcade",
+    absAssist: true,
+    tractionControl: true,
     speedLimiterEnabled: false,
     colorblindMode: "none",
     reducedMotion: false,
@@ -156,6 +164,9 @@ export function sanitizeSettings(raw: unknown): UserSettings {
         antiStallAssist: booleanValue(source.antiStallAssist, defaults.antiStallAssist),
         autoClutch: booleanValue(source.autoClutch, defaults.autoClutch),
         stabilityAssist: booleanValue(source.stabilityAssist, defaults.stabilityAssist),
+        handlingMode: enumValue(source.handlingMode, HANDLING_MODES, defaults.handlingMode),
+        absAssist: booleanValue(source.absAssist, defaults.absAssist),
+        tractionControl: booleanValue(source.tractionControl, defaults.tractionControl),
         speedLimiterEnabled: booleanValue(source.speedLimiterEnabled, defaults.speedLimiterEnabled),
         colorblindMode: enumValue(source.colorblindMode, COLORBLIND_MODES, defaults.colorblindMode),
         reducedMotion: booleanValue(source.reducedMotion, defaults.reducedMotion),

@@ -642,6 +642,11 @@ export class SimulatorApplication {
         this.simulation.engine.antiStallAssist = settings.antiStallAssist;
         this.simulation.autoClutch = settings.autoClutch;
         this.simulation.stabilityAssist = settings.stabilityAssist;
+        this.simulation.handlingMode = settings.handlingMode;
+        this.simulation.assists.abs = settings.absAssist;
+        this.simulation.assists.tractionControl = settings.tractionControl;
+        this.simulation.assists.stabilityControl = settings.stabilityAssist;
+        this.simulation.assists.autoClutch = settings.autoClutch;
         this.audio.setVolume(settings.masterVolume);
         this.audio.setEnabled(settings.audioEnabled);
         this.audio.setMix(settings);
