@@ -71,9 +71,17 @@ export class WorldMaterials {
     readonly pipe: PBRMaterial;
     readonly hazard: PBRMaterial;
     readonly signalRed: PBRMaterial;
+    readonly signalAmber: PBRMaterial;
     readonly signalGreen: PBRMaterial;
     readonly palmFrond: PBRMaterial;
     readonly pine: PBRMaterial;
+    readonly foam: PBRMaterial;
+    readonly shallowWater: PBRMaterial;
+    readonly litWindow: PBRMaterial;
+    readonly wetPatch: PBRMaterial;
+    readonly rockMaterial: PBRMaterial;
+    readonly canopyMaterial: PBRMaterial;
+    readonly trunkMaterial: PBRMaterial;
     readonly treeTrunk: Mesh;
     readonly treeCanopy: Mesh;
     readonly rock: Mesh;
@@ -93,9 +101,9 @@ export class WorldMaterials {
         this.rail.albedoColor = new Color3(0.78, 0.8, 0.82);
 
         this.markings = this.pbr("endless-markings");
-        this.markings.albedoColor = new Color3(0.92, 0.9, 0.82);
-        this.markings.emissiveColor = new Color3(0.08, 0.08, 0.07);
-        this.markings.roughness = 0.7;
+        this.markings.albedoColor = new Color3(0.76, 0.73, 0.63);
+        this.markings.emissiveColor = new Color3(0.04, 0.04, 0.03);
+        this.markings.roughness = 0.78;
         this.markings.metallic = 0;
 
         this.shoulder = this.pbr("endless-shoulder");
@@ -152,10 +160,38 @@ export class WorldMaterials {
         this.signalRed.emissiveColor = new Color3(0.82, 0.08, 0.06);
         this.signalRed.roughness = 0.4;
 
+        this.signalAmber = this.pbr("endless-signal-amber");
+        this.signalAmber.albedoColor = new Color3(0.95, 0.64, 0.16);
+        this.signalAmber.emissiveColor = new Color3(0.85, 0.46, 0.06);
+        this.signalAmber.roughness = 0.4;
+
         this.signalGreen = this.pbr("endless-signal-green");
         this.signalGreen.albedoColor = new Color3(0.32, 0.85, 0.42);
         this.signalGreen.emissiveColor = new Color3(0.16, 0.72, 0.26);
         this.signalGreen.roughness = 0.4;
+
+        this.foam = this.pbr("endless-foam");
+        this.foam.albedoColor = new Color3(0.82, 0.88, 0.9);
+        this.foam.emissiveColor = new Color3(0.05, 0.07, 0.08);
+        this.foam.roughness = 0.85;
+
+        this.shallowWater = this.pbr("endless-shallow-water");
+        this.shallowWater.albedoColor = new Color3(0.1, 0.34, 0.39);
+        this.shallowWater.emissiveColor = new Color3(0.015, 0.06, 0.07);
+        this.shallowWater.roughness = 0.14;
+        this.shallowWater.metallic = 0.2;
+        this.shallowWater.backFaceCulling = false;
+
+        this.litWindow = this.pbr("endless-lit-window");
+        this.litWindow.albedoColor = new Color3(1, 0.84, 0.55);
+        this.litWindow.emissiveColor = new Color3(0.92, 0.7, 0.36);
+        this.litWindow.roughness = 0.3;
+
+        this.wetPatch = this.pbr("endless-wet-patch");
+        applyTextureSet(this.wetPatch, scene, TEXTURE_SETS.asphalt!, 1, 1);
+        this.wetPatch.albedoColor = new Color3(0.36, 0.38, 0.4);
+        this.wetPatch.roughness = 0.42;
+        this.wetPatch.metallic = 0.05;
 
         this.roof = this.pbr("endless-roof");
         this.roof.albedoColor = new Color3(0.19, 0.2, 0.21);
@@ -210,25 +246,25 @@ export class WorldMaterials {
         this.sand.roughness = 1;
         this.sand.backFaceCulling = false;
 
-        const trunkMaterial = this.pbr("endless-trunk");
-        trunkMaterial.albedoColor = new Color3(0.31, 0.25, 0.18);
-        trunkMaterial.roughness = 1;
+        this.trunkMaterial = this.pbr("endless-trunk");
+        this.trunkMaterial.albedoColor = new Color3(0.31, 0.25, 0.18);
+        this.trunkMaterial.roughness = 1;
 
-        const canopyMaterial = this.pbr("endless-canopy");
-        canopyMaterial.albedoColor = new Color3(0.34, 0.46, 0.3);
-        canopyMaterial.roughness = 1;
+        this.canopyMaterial = this.pbr("endless-canopy");
+        this.canopyMaterial.albedoColor = new Color3(0.34, 0.46, 0.3);
+        this.canopyMaterial.roughness = 1;
 
-        const rockMaterial = this.pbr("endless-rock");
-        applyTextureSet(rockMaterial, scene, TEXTURE_SETS.rock!, 1, 1);
-        rockMaterial.albedoColor = new Color3(0.72, 0.7, 0.66);
-        rockMaterial.roughness = 0.94;
+        this.rockMaterial = this.pbr("endless-rock");
+        applyTextureSet(this.rockMaterial, scene, TEXTURE_SETS.rock!, 1, 1);
+        this.rockMaterial.albedoColor = new Color3(0.72, 0.7, 0.66);
+        this.rockMaterial.roughness = 0.94;
 
         this.treeTrunk = CreateCylinder(
             "endless-tree-trunk",
             { diameterTop: 0.16, diameterBottom: 0.34, height: 5, tessellation: 6 },
             scene,
         );
-        this.treeTrunk.material = trunkMaterial;
+        this.treeTrunk.material = this.trunkMaterial;
         this.treeTrunk.isVisible = false;
         this.treeTrunk.isPickable = false;
 
@@ -237,12 +273,12 @@ export class WorldMaterials {
             { diameterTop: 0, diameterBottom: 3.2, height: 5.5, tessellation: 7 },
             scene,
         );
-        this.treeCanopy.material = canopyMaterial;
+        this.treeCanopy.material = this.canopyMaterial;
         this.treeCanopy.isVisible = false;
         this.treeCanopy.isPickable = false;
 
         this.rock = CreateSphere("endless-rock-source", { diameter: 1.6, segments: 5 }, scene);
-        this.rock.material = rockMaterial;
+        this.rock.material = this.rockMaterial;
         this.rock.isVisible = false;
         this.rock.isPickable = false;
     }

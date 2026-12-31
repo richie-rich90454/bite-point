@@ -69,6 +69,74 @@ function createWearTexture(scene: Scene, name: string): DynamicTexture {
         });
     }
 
+    for (let patch = 0; patch < 5; patch += 1) {
+        const x = random() * size;
+        const y = random() * size;
+        const width = 50 + random() * 120;
+        const height = 30 + random() * 90;
+        wrapped((dx, dy) => {
+            const gradient = context.createRadialGradient(
+                x + dx,
+                y + dy,
+                0,
+                x + dx,
+                y + dy,
+                Math.max(width, height),
+            );
+            gradient.addColorStop(0, `rgba(26,34,42,${0.26 + random() * 0.16})`);
+            gradient.addColorStop(0.7, "rgba(26,34,42,0.12)");
+            gradient.addColorStop(1, "rgba(26,34,42,0)");
+            context.fillStyle = gradient;
+            context.beginPath();
+            context.ellipse(x + dx, y + dy, width, height, random() * Math.PI, 0, Math.PI * 2);
+            context.fill();
+        });
+    }
+
+    for (let band = 0; band < 4; band += 1) {
+        const x = (band / 4) * size + random() * 24;
+        const width = 16 + random() * 26;
+        wrapped((dx, dy) => {
+            context.fillStyle = `rgba(255,255,255,${0.05 + random() * 0.05})`;
+            context.fillRect(x + dx, dy, width, size);
+        });
+    }
+
+    for (let repair = 0; repair < 4; repair += 1) {
+        const x = random() * size;
+        const y = random() * size;
+        const width = 60 + random() * 90;
+        const height = 34 + random() * 54;
+        wrapped((dx, dy) => {
+            context.fillStyle = `rgba(0,0,0,${0.12 + random() * 0.1})`;
+            context.fillRect(x + dx, y + dy, width, height);
+            context.strokeStyle = "rgba(0,0,0,0.32)";
+            context.lineWidth = 2.2;
+            context.strokeRect(x + dx, y + dy, width, height);
+        });
+    }
+
+    for (let snake = 0; snake < 7; snake += 1) {
+        const x = random() * size;
+        let y = random() * size;
+        const points: Array<[number, number]> = [[x, y]];
+        const steps = 2 + Math.floor(random() * 3);
+        for (let step = 0; step < steps; step += 1) {
+            y += 24 + random() * 40;
+            points.push([x + (random() - 0.5) * 18, y]);
+        }
+        wrapped((dx, dy) => {
+            context.strokeStyle = "rgba(0,0,0,0.34)";
+            context.lineWidth = 2.4 + random() * 1.4;
+            context.beginPath();
+            context.moveTo(points[0]![0] + dx, points[0]![1] + dy);
+            for (let index = 1; index < points.length; index += 1) {
+                context.lineTo(points[index]![0] + dx, points[index]![1] + dy);
+            }
+            context.stroke();
+        });
+    }
+
     for (let stone = 0; stone < 5200; stone += 1) {
         const x = random() * size;
         const y = random() * size;
