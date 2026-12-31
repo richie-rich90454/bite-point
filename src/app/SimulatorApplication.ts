@@ -329,7 +329,7 @@ export class SimulatorApplication {
             clockStats = this.clock.stats();
         }
 
-        this.renderer.sync(renderState, delta);
+        this.renderer.sync(renderState, this.started && !modalNow ? delta : 0);
         this.renderer.render();
         this.updateUi(renderState, clockStats, events);
         this.updateAdaptiveQuality(now);
