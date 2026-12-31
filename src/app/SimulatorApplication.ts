@@ -69,6 +69,7 @@ export class SimulatorApplication {
     private previousReplay = false;
     private replay: ReplaySession | null = null;
     private lastScenarioStatus = "";
+    private lastMusicTheme = "";
     private lastOverloadToastAt = 0;
     private overloadSinceMs = 0;
     private lowFpsSinceMs = 0;
@@ -321,6 +322,7 @@ export class SimulatorApplication {
             this.scenarios.update(this.simulation, renderState, events, delta);
             this.instructor.update(this.simulation, renderState, events, delta);
             this.audio.update(renderState, delta);
+            this.syncMusicTheme();
             this.handleScenarioStatus();
         } else {
             renderState = this.simulation.getRenderState(this.clock.stats().alpha);
@@ -585,6 +587,7 @@ export class SimulatorApplication {
         this.renderer.setWorldMode(grid ? "city" : endless ? "endless" : "legacy");
         this.renderer.applyMapAtmosphere(map.id);
         this.audio.setMusicContext({ mapId: map.id });
+        this.lastMusicTheme = "";
         this.road.setSurfaceOverride(MAP_SURFACES[map.id] ?? "dry-asphalt");
         this.renderer.applySettings(this.settingsRepository.current);
         this.settingsRepository.save({ selectedMapId: map.id });
@@ -759,6 +762,16 @@ export class SimulatorApplication {
             else if (command.type === "reverse") this.simulation.requestReverse();
             else if (command.type === "quick-gear") this.simulation.selectGearDirect(command.gear);
         }
+    }
+
+    private syncMusicTheme(): void {
+        if (this.selectedMap.id !== "world-tour") return;
+        const distance = this.renderer.worldStreamer?.distanceAlongRoad;
+        if (distance === undefined) return;
+        const theme = this.world.sample(distance).segment.theme;
+        if (theme === this.lastMusicTheme) return;
+        this.lastMusicTheme = theme;
+        this.audio.setMusicContext({ mapId: "world-tour", theme });
     }
 
     private handleSimEvents(events: SimEvent[]): void {
