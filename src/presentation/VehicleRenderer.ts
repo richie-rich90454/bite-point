@@ -516,7 +516,7 @@ export class VehicleRenderer {
     }
 
     private applyPaintColor(): void {
-        const color = Color3.FromHexString(this.carPaintColor);
+        const color = Color3.FromHexString(this.carPaintColor).toLinearSpace();
         for (const material of this.importedPaintMaterials) {
             material.albedoColor = color;
         }
@@ -1777,14 +1777,17 @@ export class VehicleRenderer {
                         // Real metallic paint: drop the baked body colour texture so the selected
                         // paint colour and clearcoat show cleanly.
                         material.albedoTexture = null;
-                        material.albedoColor = Color3.FromHexString(this.carPaintColor);
-                        material.metallic = 0.72;
-                        material.roughness = 0.2;
+                        material.albedoColor = Color3.FromHexString(
+                            this.carPaintColor,
+                        ).toLinearSpace();
+                        material.metallic = 0.12;
+                        material.roughness = 0.45;
                         material.clearCoat.isEnabled = true;
-                        material.clearCoat.intensity = 1;
-                        material.clearCoat.roughness = 0.04;
+                        material.clearCoat.intensity = 0.4;
+                        material.clearCoat.roughness = 0.1;
                         material.clearCoat.indexOfRefraction = 1.52;
-                        material.environmentIntensity = 1.25;
+                        material.environmentIntensity = 0.55;
+                        material.emissiveColor = Color3.Black();
                         this.importedPaintMaterials.push(material);
                     } else if (name.includes("window_glass")) {
                         material.albedoColor = new Color3(0.045, 0.06, 0.072);
