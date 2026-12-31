@@ -123,11 +123,11 @@ const CAR_MODELS: Record<string, CarModelDefinition> = {
     "reference-coupe": {
         id: "reference-coupe",
         label: "Bite Point performance coupe",
-        url: coupeUrl,
+        url: sportsUrl,
         scale: 1,
         offset: [0, 0, 0],
         paintMaterial: "body_pbr",
-        defaultPaint: "#c9ced3",
+        defaultPaint: "#4f5b66",
     },
 };
 

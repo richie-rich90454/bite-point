@@ -472,7 +472,7 @@ export class VehicleRenderer {
             3.6;
         this.speedoMaxKph = Math.max(
             200,
-            Math.min(600, Math.ceil((redlineSpeedKph * 1.1) / 20) * 20),
+            Math.min(1500, Math.ceil((redlineSpeedKph * 1.1) / 20) * 20),
         );
         if (this.speedDialMaterial) {
             const previous = this.speedDialMaterial.diffuseTexture;
@@ -629,8 +629,9 @@ export class VehicleRenderer {
             return;
         }
         if (this.carAssetPending) {
-            this.exteriorCabin.setEnabled(false);
-            for (const mesh of this.exteriorMeshes) mesh.setEnabled(false);
+            // Keep the procedural model visible while the detailed model streams in.
+            this.exteriorCabin.setEnabled(showExterior);
+            for (const mesh of this.exteriorMeshes) mesh.setEnabled(showExterior);
             return;
         }
         this.exteriorCabin.setEnabled(showExterior);
@@ -1772,16 +1773,18 @@ export class VehicleRenderer {
                     const name = material.name.toLowerCase();
                     material.maxSimultaneousLights = 6;
                     if (name.includes(model.paintMaterial.toLowerCase())) {
-                        // Grab3D body textures carry their authored paint and trim.
-                        // Keep the texture colours instead of multiplying a tint over them.
-                        material.albedoColor = Color3.White();
+                        // Real metallic paint: drop the baked body colour texture so the selected
+                        // paint colour and clearcoat show cleanly.
+                        material.albedoTexture = null;
+                        material.albedoColor = Color3.FromHexString(this.carPaintColor);
                         material.metallic = 0.72;
-                        material.roughness = 0.22;
+                        material.roughness = 0.2;
                         material.clearCoat.isEnabled = true;
                         material.clearCoat.intensity = 1;
-                        material.clearCoat.roughness = 0.045;
+                        material.clearCoat.roughness = 0.04;
                         material.clearCoat.indexOfRefraction = 1.52;
-                        material.environmentIntensity = 1.2;
+                        material.environmentIntensity = 1.25;
+                        this.importedPaintMaterials.push(material);
                     } else if (name.includes("window_glass")) {
                         material.albedoColor = new Color3(0.045, 0.06, 0.072);
                         material.metallic = 0.12;
