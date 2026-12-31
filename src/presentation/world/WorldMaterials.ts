@@ -81,9 +81,13 @@ export class WorldMaterials {
     readonly wetPatch: PBRMaterial;
     readonly rockMaterial: PBRMaterial;
     readonly canopyMaterial: PBRMaterial;
+    readonly canopyDarkMaterial: PBRMaterial;
+    readonly canopyLightMaterial: PBRMaterial;
     readonly trunkMaterial: PBRMaterial;
     readonly treeTrunk: Mesh;
     readonly treeCanopy: Mesh;
+    readonly treeCanopyDark: Mesh;
+    readonly treeCanopyLight: Mesh;
     readonly rock: Mesh;
     private readonly terrainMaterials = new Map<string, PBRMaterial>();
     private readonly ownedMaterials: PBRMaterial[] = [];
@@ -101,9 +105,9 @@ export class WorldMaterials {
         this.rail.albedoColor = new Color3(0.78, 0.8, 0.82);
 
         this.markings = this.pbr("endless-markings");
-        this.markings.albedoColor = new Color3(0.76, 0.73, 0.63);
-        this.markings.emissiveColor = new Color3(0.04, 0.04, 0.03);
-        this.markings.roughness = 0.78;
+        this.markings.albedoColor = new Color3(0.73, 0.7, 0.6);
+        this.markings.emissiveColor = new Color3(0.025, 0.025, 0.02);
+        this.markings.roughness = 0.84;
         this.markings.metallic = 0;
 
         this.shoulder = this.pbr("endless-shoulder");
@@ -111,49 +115,49 @@ export class WorldMaterials {
         this.shoulder.albedoColor = new Color3(0.54, 0.5, 0.44);
         this.shoulder.roughness = 1;
 
-        this.curb = this.concrete("endless-curb", "#b4aea2", 0.9);
-        this.sidewalk = this.concrete("endless-sidewalk", "#9f9a90", 0.92);
+        this.curb = this.concrete("endless-curb", "#a8a297", 0.9);
+        this.sidewalk = this.concrete("endless-sidewalk", "#8f8a80", 0.94);
         this.sidewalk.backFaceCulling = false;
-        this.wallA = this.concrete("endless-wall-a", "#c2b8a8", 0.86);
-        this.wallB = this.concrete("endless-wall-b", "#9c9188", 0.88);
+        this.wallA = this.concrete("endless-wall-a", "#b2a48f", 0.88);
+        this.wallB = this.concrete("endless-wall-b", "#8d8479", 0.9);
         this.wallB.backFaceCulling = false;
-        this.wallC = this.concrete("endless-wall-c", "#8b949c", 0.82);
-        this.tunnelShell = this.concrete("endless-tunnel-shell", "#84817a", 0.92);
+        this.wallC = this.concrete("endless-wall-c", "#76818b", 0.86);
+        this.tunnelShell = this.concrete("endless-tunnel-shell", "#7b7871", 0.93);
         this.tunnelShell.backFaceCulling = false;
-        this.foundation = this.concrete("endless-foundation", "#6f6a62", 0.95);
+        this.foundation = this.concrete("endless-foundation", "#615d56", 0.96);
         this.foundation.backFaceCulling = false;
-        this.warehouse = this.metal("endless-warehouse", "#9aa3aa", 0.55);
-        this.containerA = this.metal("endless-container-a", "#8c3b2e", 0.62);
-        this.containerB = this.metal("endless-container-b", "#2f5d7a", 0.62);
-        this.containerC = this.metal("endless-container-c", "#3f6b45", 0.62);
-        this.fence = this.metal("endless-fence", "#6d7378", 0.5);
+        this.warehouse = this.metal("endless-warehouse", "#8b949b", 0.58);
+        this.containerA = this.metal("endless-container-a", "#7c3a2f", 0.64);
+        this.containerB = this.metal("endless-container-b", "#2f5268", 0.64);
+        this.containerC = this.metal("endless-container-c", "#3b5a41", 0.64);
+        this.fence = this.metal("endless-fence", "#5f656a", 0.52);
 
         this.storefrontGlass = this.pbr("endless-storefront-glass");
-        this.storefrontGlass.albedoColor = new Color3(0.05, 0.08, 0.11);
-        this.storefrontGlass.emissiveColor = new Color3(0.03, 0.05, 0.07);
-        this.storefrontGlass.roughness = 0.08;
-        this.storefrontGlass.metallic = 0.7;
+        this.storefrontGlass.albedoColor = new Color3(0.03, 0.05, 0.07);
+        this.storefrontGlass.emissiveColor = new Color3(0.012, 0.022, 0.03);
+        this.storefrontGlass.roughness = 0.1;
+        this.storefrontGlass.metallic = 0.62;
 
         this.awning = this.pbr("endless-awning");
-        this.awning.albedoColor = new Color3(0.42, 0.11, 0.13);
-        this.awning.roughness = 0.88;
+        this.awning.albedoColor = new Color3(0.33, 0.11, 0.12);
+        this.awning.roughness = 0.9;
 
         this.signLit = this.pbr("endless-sign-lit");
-        this.signLit.albedoColor = new Color3(0.95, 0.9, 0.74);
-        this.signLit.emissiveColor = new Color3(0.88, 0.74, 0.42);
-        this.signLit.roughness = 0.42;
+        this.signLit.albedoColor = new Color3(0.83, 0.78, 0.64);
+        this.signLit.emissiveColor = new Color3(0.6, 0.48, 0.26);
+        this.signLit.roughness = 0.48;
 
-        this.carBodyA = this.metal("endless-car-a", "#b8bcc0", 0.34);
-        this.carBodyB = this.metal("endless-car-b", "#2c4f76", 0.34);
-        this.carBodyC = this.metal("endless-car-c", "#7a2f2a", 0.34);
+        this.carBodyA = this.metal("endless-car-a", "#a9adaf", 0.36);
+        this.carBodyB = this.metal("endless-car-b", "#2a465f", 0.36);
+        this.carBodyC = this.metal("endless-car-c", "#6d312c", 0.36);
 
-        this.tank = this.metal("endless-tank", "#cfd4d6", 0.45);
-        this.pipe = this.metal("endless-pipe", "#8f7a5e", 0.55);
+        this.tank = this.metal("endless-tank", "#b8bdbf", 0.48);
+        this.pipe = this.metal("endless-pipe", "#7c6c57", 0.58);
 
         this.hazard = this.pbr("endless-hazard");
-        this.hazard.albedoColor = new Color3(0.9, 0.7, 0.16);
-        this.hazard.emissiveColor = new Color3(0.24, 0.15, 0.02);
-        this.hazard.roughness = 0.58;
+        this.hazard.albedoColor = new Color3(0.79, 0.6, 0.15);
+        this.hazard.emissiveColor = new Color3(0.18, 0.11, 0.015);
+        this.hazard.roughness = 0.62;
 
         this.signalRed = this.pbr("endless-signal-red");
         this.signalRed.albedoColor = new Color3(0.9, 0.2, 0.2);
@@ -194,22 +198,22 @@ export class WorldMaterials {
         this.wetPatch.metallic = 0.05;
 
         this.roof = this.pbr("endless-roof");
-        this.roof.albedoColor = new Color3(0.19, 0.2, 0.21);
-        this.roof.roughness = 0.9;
-        this.roof.metallic = 0.15;
+        this.roof.albedoColor = new Color3(0.12, 0.125, 0.13);
+        this.roof.roughness = 0.92;
+        this.roof.metallic = 0.12;
         // Sawtooth roofs are generated as one-sided surfaces; keep both faces lit.
         this.roof.backFaceCulling = false;
 
         this.window = this.pbr("endless-window");
-        this.window.albedoColor = new Color3(0.09, 0.13, 0.18);
-        this.window.emissiveColor = new Color3(0.06, 0.09, 0.12);
-        this.window.roughness = 0.12;
-        this.window.metallic = 0.55;
+        this.window.albedoColor = new Color3(0.06, 0.09, 0.12);
+        this.window.emissiveColor = new Color3(0.035, 0.05, 0.07);
+        this.window.roughness = 0.14;
+        this.window.metallic = 0.5;
 
         this.signage = this.pbr("endless-signage");
-        this.signage.albedoColor = new Color3(0.95, 0.72, 0.32);
-        this.signage.emissiveColor = new Color3(0.62, 0.42, 0.14);
-        this.signage.roughness = 0.5;
+        this.signage.albedoColor = new Color3(0.82, 0.61, 0.28);
+        this.signage.emissiveColor = new Color3(0.44, 0.29, 0.1);
+        this.signage.roughness = 0.55;
 
         this.tunnelLamp = this.pbr("endless-tunnel-lamp");
         this.tunnelLamp.albedoColor = new Color3(1, 0.93, 0.72);
@@ -229,15 +233,15 @@ export class WorldMaterials {
         this.snow.metallic = 0;
 
         this.grassTuft = this.pbr("endless-grass-tuft");
-        this.grassTuft.albedoColor = new Color3(0.26, 0.38, 0.2);
+        this.grassTuft.albedoColor = new Color3(0.22, 0.3, 0.16);
         this.grassTuft.roughness = 1;
 
         this.palmFrond = this.pbr("endless-palm-frond");
-        this.palmFrond.albedoColor = new Color3(0.25, 0.43, 0.23);
+        this.palmFrond.albedoColor = new Color3(0.22, 0.35, 0.2);
         this.palmFrond.roughness = 1;
 
         this.pine = this.pbr("endless-pine");
-        this.pine.albedoColor = new Color3(0.16, 0.27, 0.17);
+        this.pine.albedoColor = new Color3(0.11, 0.19, 0.12);
         this.pine.roughness = 1;
 
         this.sand = this.pbr("endless-sand");
@@ -247,12 +251,22 @@ export class WorldMaterials {
         this.sand.backFaceCulling = false;
 
         this.trunkMaterial = this.pbr("endless-trunk");
-        this.trunkMaterial.albedoColor = new Color3(0.31, 0.25, 0.18);
+        applyTextureSet(this.trunkMaterial, scene, TEXTURE_SETS.concrete!, 1, 2, {
+            bumpLevel: 0.9,
+        });
+        this.trunkMaterial.albedoColor = new Color3(0.26, 0.21, 0.15);
         this.trunkMaterial.roughness = 1;
+        this.trunkMaterial.metallic = 0;
 
-        this.canopyMaterial = this.pbr("endless-canopy");
-        this.canopyMaterial.albedoColor = new Color3(0.34, 0.46, 0.3);
-        this.canopyMaterial.roughness = 1;
+        this.canopyMaterial = this.leafMaterial("endless-canopy", new Color3(0.3, 0.38, 0.2));
+        this.canopyDarkMaterial = this.leafMaterial(
+            "endless-canopy-dark",
+            new Color3(0.18, 0.25, 0.13),
+        );
+        this.canopyLightMaterial = this.leafMaterial(
+            "endless-canopy-light",
+            new Color3(0.44, 0.44, 0.22),
+        );
 
         this.rockMaterial = this.pbr("endless-rock");
         applyTextureSet(this.rockMaterial, scene, TEXTURE_SETS.rock!, 1, 1);
@@ -261,21 +275,33 @@ export class WorldMaterials {
 
         this.treeTrunk = CreateCylinder(
             "endless-tree-trunk",
-            { diameterTop: 0.16, diameterBottom: 0.34, height: 5, tessellation: 6 },
+            { diameterTop: 0.13, diameterBottom: 0.3, height: 5, tessellation: 6 },
             scene,
         );
         this.treeTrunk.material = this.trunkMaterial;
         this.treeTrunk.isVisible = false;
         this.treeTrunk.isPickable = false;
 
-        this.treeCanopy = CreateCylinder(
-            "endless-tree-canopy",
-            { diameterTop: 0, diameterBottom: 3.2, height: 5.5, tessellation: 7 },
-            scene,
-        );
+        this.treeCanopy = CreateSphere("endless-tree-canopy", { diameter: 1, segments: 5 }, scene);
         this.treeCanopy.material = this.canopyMaterial;
         this.treeCanopy.isVisible = false;
         this.treeCanopy.isPickable = false;
+        this.treeCanopyDark = CreateSphere(
+            "endless-tree-canopy-dark",
+            { diameter: 1, segments: 5 },
+            scene,
+        );
+        this.treeCanopyDark.material = this.canopyDarkMaterial;
+        this.treeCanopyDark.isVisible = false;
+        this.treeCanopyDark.isPickable = false;
+        this.treeCanopyLight = CreateSphere(
+            "endless-tree-canopy-light",
+            { diameter: 1, segments: 5 },
+            scene,
+        );
+        this.treeCanopyLight.material = this.canopyLightMaterial;
+        this.treeCanopyLight.isVisible = false;
+        this.treeCanopyLight.isPickable = false;
 
         this.rock = CreateSphere("endless-rock-source", { diameter: 1.6, segments: 5 }, scene);
         this.rock.material = this.rockMaterial;
@@ -346,12 +372,23 @@ export class WorldMaterials {
         this.road.dispose();
         this.treeTrunk.dispose();
         this.treeCanopy.dispose();
+        this.treeCanopyDark.dispose();
+        this.treeCanopyLight.dispose();
         this.rock.dispose();
     }
 
     private pbr(name: string): PBRMaterial {
         const material = new PBRMaterial(name, this.scene);
         this.ownedMaterials.push(material);
+        return material;
+    }
+
+    private leafMaterial(name: string, tint: Color3): PBRMaterial {
+        const material = this.pbr(name);
+        applyTextureSet(material, this.scene, TEXTURE_SETS.grass!, 2, 2, { bumpLevel: 0.55 });
+        material.albedoColor = tint;
+        material.roughness = 1;
+        material.metallic = 0;
         return material;
     }
 

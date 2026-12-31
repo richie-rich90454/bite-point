@@ -648,30 +648,8 @@ export class ThemeBuilder {
             const road = this.world.sample(s);
             const lateral = side * (road.halfWidthM + 1.7 + random() * 1.1);
             const base = this.world.sampleAt(s, lateral).heightM + 0.13;
-            const trunkHeight = 2.6 + random() * 1.8;
-            const canopyHeight = 2.4 + random();
-            const canopyWidth = 0.85 + random() * 0.3;
             this.addBox("tree-planter", this.materials.curb, s, lateral, 1.1, 0.3, 1.1, base);
-            this.place(
-                this.materials.treeTrunk,
-                s,
-                lateral,
-                base + 0.3 + trunkHeight * 0.5,
-                0.55,
-                trunkHeight / 5,
-                0.55,
-                random() * Math.PI * 2,
-            );
-            this.place(
-                this.materials.treeCanopy,
-                s,
-                lateral,
-                base + 0.3 + trunkHeight + canopyHeight * 0.5,
-                canopyWidth,
-                canopyHeight / 5.5,
-                canopyWidth,
-                random() * Math.PI * 2,
-            );
+            this.buildBroadleaf(s, lateral, base + 0.3, 4.6 + random() * 2.2);
         }
     }
 
@@ -2360,77 +2338,155 @@ export class ThemeBuilder {
 
     private buildConifer(s: number, lateral: number, base: number, height: number): void {
         const trunkHeight = height * 0.34;
+        const girth = 0.55 + this.random() * 0.3;
         this.place(
             this.materials.treeTrunk,
             s,
             lateral,
             base + trunkHeight * 0.5,
-            0.55 + this.random() * 0.35,
+            girth,
             trunkHeight / 5,
-            0.55 + this.random() * 0.35,
+            girth,
             this.random() * Math.PI * 2,
         );
         const source = this.materials.coneSource("pine", this.materials.pine, 7);
-        const tiers = height > 8 ? 3 : 2;
+        const snowSource = this.materials.coneSource("snow-cap", this.materials.snow, 8);
+        const snowy = this.isTheme(s, "alpine", "summit");
+        const tiers = height > 8 ? 4 : 3;
         const totalCanopy = height - trunkHeight * 0.55;
         let y = base + trunkHeight * 0.72;
         for (let tier = 0; tier < tiers; tier += 1) {
-            const progress = tier / (tiers + 0.6);
-            const width = height * (0.37 - progress * 0.22) * (0.9 + this.random() * 0.25);
-            const tierHeight = totalCanopy * (0.56 - progress * 0.12);
+            const progress = tier / tiers;
+            const width = height * (0.35 - progress * 0.21) * (0.88 + this.random() * 0.24);
+            const tierHeight = totalCanopy * (0.54 - progress * 0.12);
+            const offsetS = (this.random() - 0.5) * width * 0.28;
+            const offsetLateral = (this.random() - 0.5) * width * 0.28;
             this.place(
                 source,
-                s + (this.random() - 0.5) * 0.4,
-                lateral + (this.random() - 0.5) * 0.4,
+                s + offsetS,
+                lateral + offsetLateral,
                 y + tierHeight * 0.5,
                 width,
                 tierHeight,
                 width,
                 this.random() * Math.PI * 2,
             );
-            y += tierHeight * 0.42;
+            if (tier < 2) {
+                const angle = this.random() * Math.PI * 2;
+                const bough = width * (0.58 + this.random() * 0.14);
+                this.place(
+                    source,
+                    s + offsetS + Math.cos(angle) * width * 0.2,
+                    lateral + offsetLateral + Math.sin(angle) * width * 0.2,
+                    y + tierHeight * 0.32,
+                    bough,
+                    tierHeight * 0.6,
+                    bough,
+                    this.random() * Math.PI * 2,
+                );
+            }
+            if (snowy && tier >= tiers - 2) {
+                const top = tier === tiers - 1;
+                const capWidth = width * (top ? 0.52 : 0.66);
+                this.place(
+                    snowSource,
+                    s + offsetS,
+                    lateral + offsetLateral,
+                    y + tierHeight * (top ? 0.72 : 0.5),
+                    capWidth,
+                    tierHeight * 0.34,
+                    capWidth,
+                    this.random() * Math.PI * 2,
+                );
+            }
+            y += tierHeight * 0.44;
         }
     }
 
     private buildBroadleaf(s: number, lateral: number, base: number, height: number): void {
-        const trunkHeight = height * 0.52;
+        const trunkHeight = height * (0.42 + this.random() * 0.08);
+        const girth = 0.6 + this.random() * 0.3;
         this.place(
             this.materials.treeTrunk,
             s,
             lateral,
             base + trunkHeight * 0.5,
-            0.55 + this.random() * 0.35,
+            girth,
             trunkHeight / 5,
-            0.55 + this.random() * 0.35,
+            girth,
             this.random() * Math.PI * 2,
-            (this.random() - 0.5) * 0.16,
+            (this.random() - 0.5) * 0.14,
         );
-        const canopyHeight = height * 0.95;
-        const width = 0.85 + height * 0.075 + this.random() * 0.35;
-        const canopyBase = base + trunkHeight * 0.6 + canopyHeight * 0.48;
-        this.place(
-            this.materials.treeCanopy,
-            s,
-            lateral,
-            canopyBase,
-            width,
-            canopyHeight / 5.5,
-            width,
-            this.random() * Math.PI * 2,
-        );
-        const lobes = 1 + Math.floor(this.random() * 2);
-        for (let lobe = 0; lobe < lobes; lobe += 1) {
+        const canopyHeight = height - trunkHeight * 0.6;
+        const width = height * (0.42 + this.random() * 0.12);
+        const canopyCenter = base + trunkHeight + canopyHeight * 0.4;
+        for (let branch = 0; branch < 2; branch += 1) {
             const angle = this.random() * Math.PI * 2;
-            const reach = width * (0.75 + this.random() * 0.55);
-            const lobeWidth = width * (0.5 + this.random() * 0.3);
+            const length = canopyHeight * (0.3 + this.random() * 0.14);
+            const tilt = 0.6 + this.random() * 0.3;
             this.place(
-                this.materials.treeCanopy,
-                s + Math.cos(angle) * reach,
-                lateral + Math.sin(angle) * reach,
-                canopyBase - canopyHeight * (0.08 + this.random() * 0.1),
-                lobeWidth,
-                (canopyHeight * (0.62 + this.random() * 0.22)) / 5.5,
-                lobeWidth,
+                this.materials.treeTrunk,
+                s + Math.cos(angle) * length * 0.22,
+                lateral + Math.sin(angle) * length * 0.22,
+                base + trunkHeight * 0.88 + Math.cos(tilt) * length * 0.32,
+                0.16,
+                length / 5,
+                0.16,
+                angle,
+                tilt,
+            );
+        }
+        const sideAngle = this.random() * Math.PI * 2;
+        const lobes: Array<{
+            source: Mesh;
+            angle: number;
+            reach: number;
+            y: number;
+            size: number;
+            tall: number;
+        }> = [
+            {
+                source: this.materials.treeCanopy,
+                angle: 0,
+                reach: 0,
+                y: canopyCenter,
+                size: width,
+                tall: canopyHeight * 0.78,
+            },
+            {
+                source: this.materials.treeCanopyDark,
+                angle: sideAngle,
+                reach: width * 0.34,
+                y: canopyCenter - canopyHeight * 0.06,
+                size: width * 0.66,
+                tall: canopyHeight * 0.56,
+            },
+            {
+                source: this.materials.treeCanopyLight,
+                angle: sideAngle + Math.PI + (this.random() - 0.5) * 0.8,
+                reach: width * 0.3,
+                y: canopyCenter - canopyHeight * 0.01,
+                size: width * 0.62,
+                tall: canopyHeight * 0.52,
+            },
+            {
+                source: this.materials.treeCanopyLight,
+                angle: sideAngle + (this.random() - 0.5) * 1.6,
+                reach: width * 0.14,
+                y: canopyCenter + canopyHeight * 0.18,
+                size: width * 0.52,
+                tall: canopyHeight * 0.46,
+            },
+        ];
+        for (const lobe of lobes) {
+            this.place(
+                lobe.source,
+                s + Math.cos(lobe.angle) * lobe.reach,
+                lateral + Math.sin(lobe.angle) * lobe.reach,
+                lobe.y,
+                lobe.size,
+                lobe.tall,
+                lobe.size * (0.86 + this.random() * 0.24),
                 this.random() * Math.PI * 2,
             );
         }
