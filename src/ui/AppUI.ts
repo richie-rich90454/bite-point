@@ -394,9 +394,31 @@ const SETTINGS_SECTIONS: ReadonlyArray<SettingsSection> = [
                 format: (value) => value.toFixed(2),
             },
             {
+                key: "handlingMode",
+                label: "Handling model",
+                help: "Arcade keeps the forgiving grip model. Simulation adds per-wheel load transfer, combined slip and a friction circle.",
+                kind: "select",
+                options: [
+                    { value: "arcade", label: "Arcade" },
+                    { value: "simulation", label: "Simulation" },
+                ],
+            },
+            {
                 key: "instructorEnabled",
                 label: "Driving instructor",
                 help: "Show coaching messages while you drive.",
+                kind: "toggle",
+            },
+            {
+                key: "absAssist",
+                label: "Anti-lock brakes",
+                help: "Simulation mode only. Releases brake pressure to stop the wheels locking under hard braking.",
+                kind: "toggle",
+            },
+            {
+                key: "tractionControl",
+                label: "Traction control",
+                help: "Simulation mode only. Trims engine torque when the driven wheels start to spin.",
                 kind: "toggle",
             },
             {
@@ -1104,11 +1126,7 @@ export class AppUI {
             this.activeTab = button.dataset.tab as PauseTab;
             this.renderPauseTab();
         });
-        this.bindCollapsible(
-            '[data-ui="toggle-lesson"]',
-            ".scenario-card",
-            "lesson details",
-        );
+        this.bindCollapsible('[data-ui="toggle-lesson"]', ".scenario-card", "lesson details");
         this.bindCollapsible(
             '[data-ui="toggle-instructor"]',
             ".instructor-panel",
@@ -1122,10 +1140,7 @@ export class AppUI {
         button.addEventListener("click", () => {
             const collapsed = panel.classList.toggle("collapsed");
             button.setAttribute("aria-expanded", String(!collapsed));
-            button.setAttribute(
-                "aria-label",
-                `${collapsed ? "Expand" : "Collapse"} ${label}`,
-            );
+            button.setAttribute("aria-label", `${collapsed ? "Expand" : "Collapse"} ${label}`);
             button.textContent = collapsed ? "More" : "Less";
         });
     }
