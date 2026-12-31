@@ -1,6 +1,5 @@
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Engine } from "@babylonjs/core/Engines/engine";
-import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
 
 export type RenderBackend = "webgpu" | "webgl2";
 
@@ -19,10 +18,11 @@ export async function webGpuAvailable(): Promise<boolean> {
     }
 }
 
-async function createWebGpuEngine(canvas: HTMLCanvasElement): Promise<WebGPUEngine | null> {
+async function createWebGpuEngine(canvas: HTMLCanvasElement): Promise<AbstractEngine | null> {
     if (!(await webGpuAvailable())) return null;
     try {
-        // WebGPU needs an async adapter and pipeline warm-up; any failure falls back to WebGL2.
+        // Loaded on demand so WebGL2 users never download the WebGPU engine and WGSL shaders.
+        const { WebGPUEngine } = await import("@babylonjs/core/Engines/webgpuEngine");
         const engine = new WebGPUEngine(canvas, { adaptToDeviceRatio: true });
         await engine.initAsync();
         return engine;
@@ -33,6 +33,7 @@ async function createWebGpuEngine(canvas: HTMLCanvasElement): Promise<WebGPUEngi
 }
 
 export interface RenderEngineOptions {
+    /** Auto-selects WebGPU when a real adapter is present. Set false to force WebGL2. */
     preferWebGpu?: boolean;
 }
 
@@ -40,7 +41,7 @@ export async function createRenderEngine(
     canvas: HTMLCanvasElement,
     options: RenderEngineOptions = {},
 ): Promise<RenderEngineBundle> {
-    if (options.preferWebGpu) {
+    if (options.preferWebGpu !== false) {
         const webGpu = await createWebGpuEngine(canvas);
         if (webGpu) return { engine: webGpu, backend: "webgpu" };
     }

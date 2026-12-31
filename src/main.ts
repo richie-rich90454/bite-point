@@ -18,9 +18,9 @@ async function boot(): Promise<void> {
         throw new Error("Application markup is incomplete.");
     }
     try {
-        // Stable default. WebGPU is available as an opt-in until it is verified on real devices.
-        const preferWebGpu = new URLSearchParams(window.location.search).get("webgpu") === "1";
-        const engineBundle = await createRenderEngine(canvas, { preferWebGpu });
+        // WebGPU is the default when the browser exposes a real adapter; ?webgl=1 forces WebGL2.
+        const forceWebGl = new URLSearchParams(window.location.search).get("webgl") === "1";
+        const engineBundle = await createRenderEngine(canvas, { preferWebGpu: !forceWebGl });
         const app = new SimulatorApplication(canvas, uiRoot, engineBundle);
         app.start();
         registerServiceWorker();

@@ -1,3 +1,4 @@
+import "@babylonjs/core/Meshes/instancedMesh";
 export { Engine } from "@babylonjs/core/Engines/engine";
 export { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 export { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader";
