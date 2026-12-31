@@ -834,12 +834,15 @@ export class AppUI {
     }
 
     showToast(message: string, kind: "info" | "warning" | "success" = "info"): void {
+        for (const existing of this.toastStack.querySelectorAll(".toast")) {
+            if (existing.textContent === message) existing.remove();
+        }
         const toast = document.createElement("div");
         toast.className = `toast toast-${kind}`;
         toast.textContent = message;
         this.toastStack.append(toast);
-        while (this.toastStack.childElementCount > 4) this.toastStack.firstElementChild?.remove();
-        window.setTimeout(() => toast.remove(), 5200);
+        while (this.toastStack.childElementCount > 3) this.toastStack.firstElementChild?.remove();
+        window.setTimeout(() => toast.remove(), 2600);
     }
 
     update(data: UIUpdate): void {
@@ -866,10 +869,13 @@ export class AppUI {
     private template(): string {
         return `
       <div class="hud">
-        <div class="scenario-card panel">
+        <div class="scenario-card panel collapsed">
           <div class="scenario-topline">
             <span class="kicker">Lesson</span>
-            <span class="scenario-status">Running</span>
+            <div class="panel-head-actions">
+              <span class="scenario-status">Running</span>
+              <button type="button" class="panel-toggle" data-ui="toggle-lesson" aria-expanded="false" aria-label="Expand lesson details">More</button>
+            </div>
           </div>
           <div class="scenario-title">Free drive</div>
           <div class="scenario-description"></div>
@@ -894,8 +900,11 @@ export class AppUI {
         </div>
 
         <div class="warning-row"></div>
-        <div class="instructor-panel panel">
-          <div class="panel-label">Instructor</div>
+        <div class="instructor-panel panel collapsed">
+          <div class="instructor-head">
+            <div class="panel-label">Instructor</div>
+            <button type="button" class="panel-toggle" data-ui="toggle-instructor" aria-expanded="false" aria-label="Expand instructor messages">More</button>
+          </div>
           <div class="instructor-list"></div>
         </div>
 
@@ -911,11 +920,6 @@ export class AppUI {
           <div class="exterior-speed"><b data-exterior-speed>0</b><span data-exterior-unit>km/h</span><strong data-exterior-gear>N</strong></div>
           <div class="exterior-rpm"><span data-exterior-revs></span></div>
           <div class="exterior-rev-label"><span data-exterior-rpm>0 rpm</span><b class="shift-cue">Shift up</b></div>
-          <div class="exterior-pedals">
-            <div><span>Clutch</span><i><b data-exterior-clutch></b></i></div>
-            <div><span>Throttle</span><i><b data-exterior-throttle></b></i></div>
-            <div><span>Brake</span><i><b data-exterior-brake></b></i></div>
-          </div>
         </section>
 
         <button class="pause-button" data-ui="pause" aria-label="Pause">II</button>
@@ -1099,6 +1103,30 @@ export class AppUI {
             if (!button) return;
             this.activeTab = button.dataset.tab as PauseTab;
             this.renderPauseTab();
+        });
+        this.bindCollapsible(
+            '[data-ui="toggle-lesson"]',
+            ".scenario-card",
+            "lesson details",
+        );
+        this.bindCollapsible(
+            '[data-ui="toggle-instructor"]',
+            ".instructor-panel",
+            "instructor messages",
+        );
+    }
+
+    private bindCollapsible(buttonSelector: string, panelSelector: string, label: string): void {
+        const button = this.query<HTMLButtonElement>(buttonSelector);
+        const panel = this.query(panelSelector);
+        button.addEventListener("click", () => {
+            const collapsed = panel.classList.toggle("collapsed");
+            button.setAttribute("aria-expanded", String(!collapsed));
+            button.setAttribute(
+                "aria-label",
+                `${collapsed ? "Expand" : "Collapse"} ${label}`,
+            );
+            button.textContent = collapsed ? "More" : "Less";
         });
     }
 
@@ -1349,16 +1377,11 @@ export class AppUI {
         this.query("[data-exterior-unit]").textContent = this.speedUnit;
         this.query("[data-exterior-gear]").textContent = state.gearLabel;
         this.query("[data-exterior-rpm]").textContent = `${state.rpm.toFixed(0)} rpm`;
-        for (const [name, value] of [
-            ["revs", state.rpm / this.maxRpm],
-            ["clutch", state.clutchPedal],
-            ["throttle", state.throttle],
-            ["brake", state.brake],
-        ] as const) {
-            this.query(`[data-exterior-${name}]`).style.transform =
-                `scaleX(${Math.max(0, Math.min(1, value))})`;
-        }
-        this.liveStatus.textContent = `${state.gearLabel}, ${this.speedValue(state.speedKph).toFixed(0)} ${this.speedUnit}, ${state.engineRunning ? "running" : "engine off"}`;
+        this.query("[data-exterior-revs]").style.transform = `scaleX(${Math.max(
+            0,
+            Math.min(1, state.rpm / this.maxRpm),
+        )})`;
+        this.liveStatus.dataset.state = `${state.gearLabel}, ${this.speedValue(state.speedKph).toFixed(0)} ${this.speedUnit}, ${state.engineRunning ? "running" : "engine off"}`;
         const fps = Number.isFinite(data.fps) ? data.fps : 0;
         const fpsElement = this.root.querySelector<HTMLElement>('[data-diag="fps"]');
         const stepElement = this.root.querySelector<HTMLElement>('[data-diag="step"]');
@@ -1950,7 +1973,7 @@ export class AppUI {
                               .join(", ")
                         : "None";
                 if (data.inputDiagnostics.pressedCodes.length > 5) {
-                    heldActions.textContent += "  —  many keys held; rollover may limit detection.";
+                    heldActions.textContent += ". Many keys held, rollover may limit detection.";
                 }
             }
             if (gamepad) {
@@ -1969,7 +1992,7 @@ export class AppUI {
                     ["Physics cost / frame", `${data.physicsMs.toFixed(2)} ms`],
                     ["Steps last frame", String(data.clock.stepsLastFrame)],
                     ["Interpolation alpha", data.clock.alpha.toFixed(2)],
-                    ["Overload", data.clock.overloaded ? "Yes — catch-up capped" : "No"],
+                    ["Overload", data.clock.overloaded ? "Yes, catch-up capped" : "No"],
                     ["Dropped time", `${data.clock.droppedTimeS.toFixed(3)} s`],
                     ["Solver mode", data.state.clutchMode],
                     ["Clutch capacity", `${data.state.clutchCapacityNm.toFixed(0)} Nm`],
