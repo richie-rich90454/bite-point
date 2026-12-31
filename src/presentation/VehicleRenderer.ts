@@ -390,6 +390,7 @@ export class VehicleRenderer {
     showcaseCamera(): CameraMode {
         this.cockpit.setMode("exterior");
         this.setCameraMode("exterior");
+        this.cockpit.setShowcase(true);
         return "exterior";
     }
 

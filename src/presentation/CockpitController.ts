@@ -18,6 +18,8 @@ export class CockpitController {
     private lookPitchSmooth = 0;
     private steerLook = 0;
     private chasePosition: Vector3 | null = null;
+    private showcaseOrbit = false;
+    private showcaseAngle = 0;
     private readonly eyeLocal = new Vector3(-0.36, 1.27, -0.14);
     private readonly hoodLocal = new Vector3(0, 1.14, 1.55);
     private readonly forward = new Vector3(0, 0, 1);
@@ -62,6 +64,12 @@ export class CockpitController {
         this.lookYawSmooth = 0;
         this.lookPitchSmooth = 0;
         this.chasePosition = null;
+        this.showcaseOrbit = false;
+    }
+
+    setShowcase(orbit: boolean): void {
+        this.showcaseOrbit = orbit;
+        this.chasePosition = null;
     }
 
     addLook(deltaYaw: number, deltaPitch: number): void {
@@ -88,6 +96,27 @@ export class CockpitController {
         const carUp = Vector3.TransformNormal(new Vector3(0, 1, 0), matrix).normalize();
 
         if (this.mode === "exterior") {
+            if (this.showcaseOrbit) {
+                this.showcaseAngle += dt * 0.16;
+                const radius = 5.6;
+                const desired = carPosition.add(
+                    new Vector3(
+                        Math.sin(this.showcaseAngle) * radius,
+                        1.95,
+                        Math.cos(this.showcaseAngle) * radius,
+                    ),
+                );
+                if (!this.chasePosition) this.chasePosition = desired.clone();
+                this.chasePosition = Vector3.Lerp(
+                    this.chasePosition,
+                    desired,
+                    1 - Math.exp(-3.5 * dt),
+                );
+                this.camera.position.copyFrom(this.chasePosition);
+                this.camera.upVector.set(0, 1, 0);
+                this.camera.setTarget(carPosition.add(new Vector3(0, 0.75, 0)));
+                return;
+            }
             const heading = state.pose.heading;
             const forward = new Vector3(Math.sin(heading), 0, Math.cos(heading));
             const right = new Vector3(Math.cos(heading), 0, -Math.sin(heading));
