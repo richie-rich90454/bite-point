@@ -7,6 +7,7 @@ import {
     Color4,
     CreateBox,
     CreateCylinder,
+    CreateGround,
     CreatePlane,
     CreateRibbon,
     CreateSphere,
@@ -175,6 +176,7 @@ export class VehicleRenderer {
         this.reverseLightMaterial.diffuseColor = new Color3(0.1, 0.1, 0.1);
 
         this.buildCar();
+        this.createContactShadow();
         this.environment.sun.excludedMeshes = this.cockpitGroup.getChildMeshes();
         this.loadDetailedCar(resolveCarModel(this.carModelId));
         const cockpitMeshes = new Set(this.cockpitGroup.getChildMeshes());
@@ -574,6 +576,42 @@ export class VehicleRenderer {
         }
         this.exteriorCabin.setEnabled(showExterior);
         for (const mesh of this.exteriorMeshes) mesh.setEnabled(showExterior);
+    }
+
+    private createContactShadow(): void {
+        const texture = new DynamicTexture(
+            "car-contact-shadow-tex",
+            { width: 128, height: 128 },
+            this.scene,
+            false,
+        );
+        const context = texture.getContext() as CanvasRenderingContext2D;
+        context.fillStyle = "black";
+        context.fillRect(0, 0, 128, 128);
+        const gradient = context.createRadialGradient(64, 64, 10, 64, 64, 62);
+        gradient.addColorStop(0, "rgba(255,255,255,0.95)");
+        gradient.addColorStop(0.62, "rgba(255,255,255,0.55)");
+        gradient.addColorStop(1, "rgba(255,255,255,0)");
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, 128, 128);
+        texture.hasAlpha = false;
+        texture.getAlphaFromRGB = true;
+        texture.update();
+        const material = new StandardMaterial("car-contact-shadow-material", this.scene);
+        material.diffuseColor = new Color3(0, 0, 0);
+        material.specularColor = new Color3(0, 0, 0);
+        material.disableLighting = true;
+        material.opacityTexture = texture;
+        material.opacityTexture.level = 0.85;
+        const shadow = CreateGround(
+            "car-contact-shadow",
+            { width: 2.9, height: 5.8, subdivisions: 1 },
+            this.scene,
+        );
+        shadow.parent = this.carRoot;
+        shadow.position.y = 0.035;
+        shadow.material = material;
+        shadow.isPickable = false;
     }
 
     private createPaintMaterial(): PBRMaterial {
