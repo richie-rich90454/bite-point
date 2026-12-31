@@ -1,6 +1,14 @@
 import { SimulatorApplication } from "./app/SimulatorApplication";
 import { createRenderEngine } from "./presentation/EngineFactory";
 
+function registerServiceWorker(): void {
+    if (!("serviceWorker" in navigator) || !import.meta.env.PROD) return;
+    const url = new URL("./sw.js", window.location.href).pathname;
+    void navigator.serviceWorker.register(url, { scope: "./" }).catch((error) => {
+        console.warn("Offline cache unavailable.", error);
+    });
+}
+
 async function boot(): Promise<void> {
     await document.fonts.ready.catch(() => undefined);
     const canvas = document.getElementById("render-canvas");
@@ -13,6 +21,7 @@ async function boot(): Promise<void> {
         const engineBundle = await createRenderEngine(canvas);
         const app = new SimulatorApplication(canvas, uiRoot, engineBundle);
         app.start();
+        registerServiceWorker();
         window.addEventListener("error", (event) => {
             console.error(event.error);
         });
