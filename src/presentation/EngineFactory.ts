@@ -32,9 +32,18 @@ async function createWebGpuEngine(canvas: HTMLCanvasElement): Promise<WebGPUEngi
     }
 }
 
-export async function createRenderEngine(canvas: HTMLCanvasElement): Promise<RenderEngineBundle> {
-    const webGpu = await createWebGpuEngine(canvas);
-    if (webGpu) return { engine: webGpu, backend: "webgpu" };
+export interface RenderEngineOptions {
+    preferWebGpu?: boolean;
+}
+
+export async function createRenderEngine(
+    canvas: HTMLCanvasElement,
+    options: RenderEngineOptions = {},
+): Promise<RenderEngineBundle> {
+    if (options.preferWebGpu) {
+        const webGpu = await createWebGpuEngine(canvas);
+        if (webGpu) return { engine: webGpu, backend: "webgpu" };
+    }
     const engine = new Engine(
         canvas,
         true,
