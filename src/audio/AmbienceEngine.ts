@@ -1,11 +1,5 @@
 import type { MusicContext } from "./AdaptiveMusic";
-import {
-    disconnectNode,
-    rampTo,
-    setAt,
-    setTarget,
-    stopSource,
-} from "./AudioUtils";
+import { disconnectNode, rampTo, setAt, setTarget, stopSource } from "./AudioUtils";
 
 interface LayerPreset {
     frequency: number;
@@ -176,7 +170,7 @@ const MAP_AMBIENCE: Record<string, string> = {
     "coastal-highway": "coast",
     "alpine-pass": "mountain",
     "serpentine-pass": "mountain",
-    "summit": "summit",
+    summit: "summit",
     "forest-run": "forest",
     "tunnel-run": "tunnel",
     "bridge-crossing": "bridge",
@@ -389,14 +383,7 @@ export class AmbienceEngine {
             const delay = index * (0.07 + this.random() * 0.05);
             const from = preset.base + (this.random() - 0.5) * preset.span;
             const to = from + preset.span * (0.35 + this.random() * 0.5);
-            this.chirpTone(
-                "sine",
-                from,
-                to,
-                now + delay,
-                0.05 + this.random() * 0.05,
-                preset.gain,
-            );
+            this.chirpTone("sine", from, to, now + delay, 0.05 + this.random() * 0.05, preset.gain);
         }
     }
 

@@ -386,7 +386,9 @@ export class EngineAudio {
         if (this.intakeGain && this.intakeFilter) {
             const intake = profile.intake;
             const target =
-                intake && running ? (intake.idle + throttle * intake.load) * level * limiterPulse : 0;
+                intake && running
+                    ? (intake.idle + throttle * intake.load) * level * limiterPulse
+                    : 0;
             setTarget(this.intakeGain.gain, target, now, 0.09);
             if (intake) {
                 setTarget(
@@ -530,12 +532,7 @@ export class EngineAudio {
             setTarget(idle.source.playbackRate, 0.75 + rpmNorm * 0.5, now, 0.1);
         }
         if (load) {
-            setTarget(
-                load.gain.gain,
-                clamp01(throttle * (0.3 + rpmNorm)) * sampleLevel,
-                now,
-                0.1,
-            );
+            setTarget(load.gain.gain, clamp01(throttle * (0.3 + rpmNorm)) * sampleLevel, now, 0.1);
             setTarget(load.source.playbackRate, 0.8 + rpmNorm * 0.6, now, 0.1);
         }
         if (high) {

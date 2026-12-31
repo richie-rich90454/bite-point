@@ -110,7 +110,10 @@ export function stopSource(node: { stop?: () => void } | null | undefined): void
     }
 }
 
-export function stopSourceAt(node: { stop?: (when: number) => void } | null | undefined, when: number): void {
+export function stopSourceAt(
+    node: { stop?: (when: number) => void } | null | undefined,
+    when: number,
+): void {
     try {
         node?.stop?.(when);
     } catch {

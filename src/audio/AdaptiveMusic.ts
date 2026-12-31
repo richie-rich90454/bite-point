@@ -1,12 +1,5 @@
 import type { VehicleRenderState } from "../simulation/vehicle/VehicleTypes";
-import {
-    clamp01,
-    disconnectNode,
-    rampTo,
-    setAt,
-    setTarget,
-    stopSourceAt,
-} from "./AudioUtils";
+import { clamp01, disconnectNode, rampTo, setAt, setTarget, stopSourceAt } from "./AudioUtils";
 
 export interface MusicContext {
     mapId: string;
@@ -344,11 +337,7 @@ export class AdaptiveMusic {
         const speedNorm = clamp01(speed / 55);
         const gearNorm = clamp01(gear / 6);
         const intensity = clamp01(
-            0.18 +
-                speedNorm * 0.5 +
-                throttle * 0.22 +
-                gearNorm * 0.1 +
-                clamp01(rpm / 7000) * 0.08,
+            0.18 + speedNorm * 0.5 + throttle * 0.22 + gearNorm * 0.1 + clamp01(rpm / 7000) * 0.08,
         );
         const now = context.currentTime;
         const id = voice.identity;
@@ -399,10 +388,7 @@ export class AdaptiveMusic {
         }
         this.stepClock = 0;
         this.stepIndex = 0;
-        this.voice = this.createVoice(
-            IDENTITIES[key] ?? FALLBACK_IDENTITY,
-            this.fadeSeconds,
-        );
+        this.voice = this.createVoice(IDENTITIES[key] ?? FALLBACK_IDENTITY, this.fadeSeconds);
     }
 
     private createVoice(identity: MusicIdentity, fadeIn: number): Voice | null {
@@ -511,12 +497,7 @@ export class AdaptiveMusic {
             for (let index = 0; index < voice.padOscs.length; index += 1) {
                 const osc = voice.padOscs[index]!;
                 const interval = chord[index] ?? 0;
-                setTarget(
-                    osc.frequency,
-                    id.root * 2 ** ((chordDegree + interval) / 12),
-                    now,
-                    0.6,
-                );
+                setTarget(osc.frequency, id.root * 2 ** ((chordDegree + interval) / 12), now, 0.6);
             }
         }
 

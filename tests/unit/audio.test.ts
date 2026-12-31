@@ -522,20 +522,14 @@ describe("AudioDirector", () => {
 
         const before = totalNodes(context);
         for (let index = 0; index < 240; index += 1) {
-            director.update(
-                renderState({ speedMps: 50, throttle: 1, rpm: 6000, gear: 5 }),
-                1 / 60,
-            );
+            director.update(renderState({ speedMps: 50, throttle: 1, rpm: 6000, gear: 5 }), 1 / 60);
         }
         expect(totalNodes(context)).toBeGreaterThan(before);
 
         director.setEnabled(false);
         const disabledBaseline = totalNodes(context);
         for (let index = 0; index < 120; index += 1) {
-            director.update(
-                renderState({ speedMps: 50, throttle: 1, rpm: 6000, gear: 5 }),
-                1 / 60,
-            );
+            director.update(renderState({ speedMps: 50, throttle: 1, rpm: 6000, gear: 5 }), 1 / 60);
         }
         expect(totalNodes(context)).toBe(disabledBaseline);
 

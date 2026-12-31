@@ -132,7 +132,12 @@ export class AudioDirector {
     setEnabled(enabled: boolean): void {
         this.enabled = Boolean(enabled);
         if (this.master && this.context) {
-            setTarget(this.master.gain, this.enabled ? this.volume : 0, this.context.currentTime, 0.08);
+            setTarget(
+                this.master.gain,
+                this.enabled ? this.volume : 0,
+                this.context.currentTime,
+                0.08,
+            );
         }
         this.music.setEnabled(this.enabled);
         this.ambience.setEnabled(this.enabled);
@@ -239,10 +244,7 @@ export class AudioDirector {
         if (this.tire) {
             const surfaceFactor = surfaceMu < 0.8 ? 1.7 : 1;
             const tireGain =
-                Math.min(0.1, (speed / 32) * 0.1) *
-                surfaceFactor *
-                this.tireLevel *
-                spaceScale;
+                Math.min(0.1, (speed / 32) * 0.1) * surfaceFactor * this.tireLevel * spaceScale;
             setTarget(this.tire.gain.gain, tireGain, now, 0.15);
             setTarget(
                 this.tire.filter.frequency,
@@ -288,12 +290,7 @@ export class AudioDirector {
                 now,
                 0.08,
             );
-            setTarget(
-                this.squealFilter.frequency,
-                900 + speed * 22 + slip * 500,
-                now,
-                0.08,
-            );
+            setTarget(this.squealFilter.frequency, 900 + speed * 22 + slip * 500, now, 0.08);
         }
 
         const handbrake = Boolean(state.handbrake);
@@ -307,7 +304,12 @@ export class AudioDirector {
         this.lastClutchPedal = clutchPedal;
 
         this.absCooldown = Math.max(0, this.absCooldown - step);
-        if (state.wheelLocked && clamp01(state.brake) > 0.55 && speed > 2 && this.absCooldown <= 0) {
+        if (
+            state.wheelLocked &&
+            clamp01(state.brake) > 0.55 &&
+            speed > 2 &&
+            this.absCooldown <= 0
+        ) {
             this.absCooldown = 0.24;
             this.playAbs(0.6);
         }
@@ -580,10 +582,7 @@ export class AudioDirector {
         }
     }
 
-    handleSimEvent(
-        event: SimEventLike,
-        options: { gear?: number; quality?: number } = {},
-    ): void {
+    handleSimEvent(event: SimEventLike, options: { gear?: number; quality?: number } = {}): void {
         switch (event.type) {
             case "stall":
                 this.playStall();
@@ -733,7 +732,10 @@ export class AudioDirector {
     }
 
     private setupReverb(context: AudioContext, bus: GainNode, master: GainNode): void {
-        if (typeof context.createConvolver !== "function" || typeof context.createBuffer !== "function") {
+        if (
+            typeof context.createConvolver !== "function" ||
+            typeof context.createBuffer !== "function"
+        ) {
             return;
         }
         try {
@@ -897,7 +899,12 @@ export class AudioDirector {
         setAt(filter.Q, options.q ?? 0.8, now);
         const gain = context.createGain();
         setAt(gain.gain, 0.0001, now);
-        rampTo(gain.gain, Math.max(0.0002, options.gain), now + Math.min(0.02, options.duration * 0.2), false);
+        rampTo(
+            gain.gain,
+            Math.max(0.0002, options.gain),
+            now + Math.min(0.02, options.duration * 0.2),
+            false,
+        );
         rampTo(gain.gain, 0.0001, now + options.duration, true);
         source.connect(filter);
         filter.connect(gain);
