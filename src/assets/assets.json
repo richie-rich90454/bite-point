@@ -595,8 +595,8 @@
             "download": "https://cdn.babylonjs.com/babylon.ktx2Decoder.js",
             "license": "Apache-2.0",
             "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
-            "sha256": "e96fa2442cf53dbfb0710966b7c832fc0a91e599c2bc8992ed01d88afb1f1df9",
-            "processing": "Vendored unmodified from the Babylon.js 9.35.0 KTX2 transcoder distribution for local offline decoding."
+            "sha256": "3f0763e750d7759ebb28b896eee55d5d2865a5a54759bf9b2a6684e91aa90cd4",
+            "processing": "Vendored from Babylon.js 9.35.0 with the dangling sourceMappingURL comment stripped."
         },
         {
             "path": "src/assets/ktx2/msc_basis_transcoder.js",
