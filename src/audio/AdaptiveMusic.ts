@@ -535,9 +535,9 @@ export class AdaptiveMusic {
             for (let index = 0; index < voice.padOscs.length; index += 1) {
                 const osc = voice.padOscs[index]!;
                 const semitones = chord[index] ?? 0;
-                setTarget(osc.frequency, id.root * 2 * semitoneRatio(semitones), now, 0.25);
+                setTarget(osc.frequency, id.root * 2 * semitoneRatio(semitones), now, 0.025);
             }
-            setTarget(voice.bassOsc.frequency, id.root * semitoneRatio(chord[0] ?? 0), now, 0.12);
+            setTarget(voice.bassOsc.frequency, id.root * semitoneRatio(chord[0] ?? 0), now, 0.025);
         }
 
         // Arpeggio walks the current chord in a fixed, consonant pattern.

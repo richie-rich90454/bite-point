@@ -228,7 +228,7 @@ export class AmbienceEngine {
         this.context = context;
         this.noiseBuffer = noiseBuffer;
         const output = context.createGain();
-        output.gain.value = this.enabled ? 1 : 0;
+        output.gain.value = this.enabled ? 0.7 : 0;
         output.connect(destination);
         this.output = output;
         this.layers = {
@@ -236,15 +236,8 @@ export class AmbienceEngine {
             mid: this.createLayer(context, "bandpass", 500, 0.9),
             air: this.createLayer(context, "highpass", 3000, 0.7),
         };
-        const osc = context.createOscillator();
-        osc.type = "sine";
-        osc.frequency.value = 55;
-        const gain = context.createGain();
-        gain.gain.value = 0;
-        osc.connect(gain);
-        gain.connect(output);
-        osc.start();
-        this.drone = { osc, gain };
+        // Noise-only beds: pitched drones clashed with the soundtrack key on several maps.
+        this.drone = null;
         this.time = 0;
         if (this.key) this.applyPreset(this.key, 0.1);
     }
@@ -259,7 +252,7 @@ export class AmbienceEngine {
     setEnabled(enabled: boolean): void {
         this.enabled = enabled;
         if (this.output && this.context) {
-            setTarget(this.output.gain, enabled ? 1 : 0, this.context.currentTime, 0.15);
+            setTarget(this.output.gain, enabled ? 0.7 : 0, this.context.currentTime, 0.15);
         }
     }
 
@@ -286,14 +279,8 @@ export class AmbienceEngine {
                 setTarget(this.drone.gain.gain, 0, now, 0.5);
             }
         }
-        if (preset.chirp) {
-            this.chirpTimer -= step;
-            if (this.chirpTimer <= 0) {
-                const c = preset.chirp;
-                this.chirpTimer = c.minInterval + this.random() * (c.maxInterval - c.minInterval);
-                this.playChirp(c, now);
-            }
-        }
+        // Ambience is noise beds only. Pitched drones and chirps read as a second,
+        // out-of-key soundtrack against the adaptive music.
     }
 
     dispose(): void {
