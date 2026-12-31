@@ -15,6 +15,12 @@ import { RoadContactProvider } from "../road/RoadContactProvider";
 import { clamp, clamp01, GRAVITY, moveTowards, ShapePreservingCurve } from "../core/MathUtils";
 import { TelemetryRecorder, type TelemetrySample } from "../telemetry/TelemetryRecorder";
 import { gearLabel, type VehicleRenderState } from "./VehicleTypes";
+import {
+    createDrivingAssists,
+    DEFAULT_DRIVING_MODE,
+    type DrivingAssists,
+    type HandlingMode,
+} from "./DrivingMode";
 
 export interface VehicleControls {
     throttle: number;
@@ -82,10 +88,26 @@ export class VehicleSimulation {
     readonly recorder: TelemetryRecorder;
     controls: VehicleControls = { ...DEFAULT_CONTROLS };
     speedLimitKph: number | null = null;
-    autoClutch = false;
-    stabilityAssist = true;
+    readonly assists: DrivingAssists = createDrivingAssists();
+    handlingMode: HandlingMode = DEFAULT_DRIVING_MODE.handlingMode;
     launchControl = true;
     timeS = 0;
+
+    get autoClutch(): boolean {
+        return this.assists.autoClutch;
+    }
+
+    set autoClutch(value: boolean) {
+        this.assists.autoClutch = value;
+    }
+
+    get stabilityAssist(): boolean {
+        return this.assists.stabilityControl;
+    }
+
+    set stabilityAssist(value: boolean) {
+        this.assists.stabilityControl = value;
+    }
     lastEngineResult: EngineResult;
     lastClutchResult: ClutchResult;
     lastEngagement: EngagementResult | null = null;
@@ -101,6 +123,8 @@ export class VehicleSimulation {
     private slopeForward = 0;
     private slopeLateral = 0;
     private surfaceMu = 1;
+    private suspensionPitchRad = 0;
+    private suspensionRollRad = 0;
 
     constructor(
         readonly config: VehicleConfig,
@@ -216,7 +240,10 @@ export class VehicleSimulation {
         if (this.autoClutch) this.controls.clutchPedal = this.autoClutchPedal(dt);
         this.applyLaunchControl(dt, playerThrottle);
         this.steering.update(dt, this.controls.steering, this.body.state.vx);
-        this.surfaceMu = this.road.surfaceMuAt(this.body.state.x, this.body.state.y);
+        this.surfaceMu =
+            this.handlingMode === "simulation"
+                ? this.road.surfaceAt(this.body.state.x, this.body.state.y).friction
+                : this.road.surfaceMuAt(this.body.state.x, this.body.state.y);
 
         const wheelPositions = this.wheelPositions();
         const frontHeights = [
@@ -331,14 +358,46 @@ export class VehicleSimulation {
             this.suspensionRear.compressionForLoad(this.wheelLoads[2]),
             this.suspensionRear.compressionForLoad(this.wheelLoads[3]),
         ];
+        if (this.handlingMode === "simulation") {
+            const staticFrontLoad =
+                (this.config.massKg * GRAVITY * this.config.frontWeightBias) / 2;
+            const staticRearLoad =
+                (this.config.massKg * GRAVITY * (1 - this.config.frontWeightBias)) / 2;
+            const frontDeflection =
+                (this.wheelCompressions[0] + this.wheelCompressions[1]) / 2 -
+                this.suspensionFront.compressionForLoad(staticFrontLoad);
+            const rearDeflection =
+                (this.wheelCompressions[2] + this.wheelCompressions[3]) / 2 -
+                this.suspensionRear.compressionForLoad(staticRearLoad);
+            const leftDeflection = (this.wheelCompressions[0] + this.wheelCompressions[2]) / 2;
+            const rightDeflection = (this.wheelCompressions[1] + this.wheelCompressions[3]) / 2;
+            this.suspensionPitchRad = clamp(
+                Math.atan2(-(frontDeflection - rearDeflection), this.config.wheelbaseM),
+                -0.12,
+                0.12,
+            );
+            this.suspensionRollRad = clamp(
+                Math.atan2(-(leftDeflection - rightDeflection), this.config.trackM),
+                -0.12,
+                0.12,
+            );
+        } else {
+            this.suspensionPitchRad = 0;
+            this.suspensionRollRad = 0;
+        }
 
         let drivenSlip = 0;
         for (const index of this.drivenWheelIndices()) {
             drivenSlip = Math.max(drivenSlip, Math.abs(this.wheels[index]!.slipRatio));
         }
-        const tractionScale = this.stabilityAssist
-            ? clamp(1 - (drivenSlip - 0.08) * 4, 0.25, 1)
-            : 1;
+        const tractionScale =
+            this.handlingMode === "simulation"
+                ? this.assists.tractionControl
+                    ? clamp(1 - (drivenSlip - 0.1) * 4, 0.15, 1)
+                    : 1
+                : this.stabilityAssist
+                  ? clamp(1 - (drivenSlip - 0.08) * 4, 0.25, 1)
+                  : 1;
         const totalDriveTorque =
             this.driveline.totalWheelDriveTorque(
                 clutchResult.mode === "locked" && this.gearbox.gear !== 0
@@ -372,9 +431,20 @@ export class VehicleSimulation {
             this.controls.handbrake,
             "rear",
         );
-        const wheelSurfaceMu = wheelPositions.map((position) =>
-            this.road.surfaceMuAt(position.x, position.y),
-        );
+        let wheelSurfaceMu: number[];
+        let wheelSurfaceLateralMu: number[];
+        if (this.handlingMode === "simulation") {
+            const grips = wheelPositions.map((position) =>
+                this.road.surfaceAt(position.x, position.y),
+            );
+            wheelSurfaceMu = grips.map((grip) => grip.friction);
+            wheelSurfaceLateralMu = grips.map((grip) => grip.lateralGrip);
+        } else {
+            wheelSurfaceMu = wheelPositions.map((position) =>
+                this.road.surfaceMuAt(position.x, position.y),
+            );
+            wheelSurfaceLateralMu = wheelSurfaceMu;
+        }
         const wheelSpeeds = [
             this.body.state.vx - yawRate * -halfTrack,
             this.body.state.vx - yawRate * halfTrack,
@@ -382,6 +452,7 @@ export class VehicleSimulation {
             this.body.state.vx - yawRate * halfTrack,
         ];
 
+        const absActive = this.handlingMode === "simulation" && this.assists.abs;
         const wheelResults = this.wheels.map((wheel, index) =>
             wheel.update({
                 dt,
@@ -392,56 +463,121 @@ export class VehicleSimulation {
                 surfaceMu: wheelSurfaceMu[index]!,
                 wheelRadiusM: this.config.wheelRadiusM,
                 wheelInertiaKgM2: this.config.wheelInertiaKgM2,
+                abs: absActive,
             }),
         );
 
-        const frontLongitudinal =
-            wheelResults[0]!.longitudinalForceN + wheelResults[1]!.longitudinalForceN;
-        const rearLongitudinal =
-            wheelResults[2]!.longitudinalForceN + wheelResults[3]!.longitudinalForceN;
-        const vxSafe = Math.max(speedMagnitude, 1);
         const steerAngle = this.steering.angleRad;
-        const effectiveSteer = this.body.state.vx >= 0 ? steerAngle : -steerAngle;
-        const a = this.config.wheelbaseM * (1 - this.config.frontWeightBias);
-        const b = this.config.wheelbaseM * this.config.frontWeightBias;
-        const alphaFront = Math.atan2(this.body.state.vy + yawRate * a, vxSafe) - effectiveSteer;
-        const alphaRear = Math.atan2(this.body.state.vy - yawRate * b, vxSafe);
-        const muFront = (wheelSurfaceMu[0]! + wheelSurfaceMu[1]!) / 2;
-        const muRear = (wheelSurfaceMu[2]! + wheelSurfaceMu[3]!) / 2;
-        const lowSpeedGrip = clamp(speedMagnitude / 1.2, 0, 1);
-        const frontLateralRaw =
-            -this.tire.lateralForce(alphaFront, frontAxleLoad, muFront) * lowSpeedGrip;
-        const rearLateralRaw =
-            -this.tire.lateralForce(alphaRear, rearAxleLoad, muRear) * lowSpeedGrip;
-        const combinedFront = this.tire.combinedForces(
-            frontLongitudinal,
-            frontLateralRaw,
-            frontAxleLoad,
-            muFront,
-        );
-        const combinedRear = this.tire.combinedForces(
-            rearLongitudinal,
-            rearLateralRaw,
-            rearAxleLoad,
-            muRear,
-        );
+        let longitudinalN: number;
+        let lateralN: number;
+        let yawMoment: number;
+        if (this.handlingMode === "simulation") {
+            const vxSafe = Math.max(speedMagnitude, 1);
+            const effectiveSteer = this.body.state.vx >= 0 ? steerAngle : -steerAngle;
+            const a = this.config.wheelbaseM * (1 - this.config.frontWeightBias);
+            const b = this.config.wheelbaseM * this.config.frontWeightBias;
+            const lowSpeedGrip = clamp(speedMagnitude / 1.2, 0, 1);
+            const wheelLongOffsets = [a, a, -b, -b];
+            const wheelLatOffsets = [-halfTrack, halfTrack, -halfTrack, halfTrack];
+            let totalLongitudinal = 0;
+            let totalLateral = 0;
+            let totalYaw = 0;
+            for (let index = 0; index < 4; index += 1) {
+                const result = wheelResults[index]!;
+                const load = this.wheelLoads[index]!;
+                const steer = index < 2 ? effectiveSteer : 0;
+                const alpha =
+                    Math.atan2(this.body.state.vy + yawRate * wheelLongOffsets[index]!, vxSafe) -
+                    steer;
+                const lateralRaw =
+                    -this.tire.lateralForce(alpha, load, wheelSurfaceLateralMu[index]!) *
+                    lowSpeedGrip;
+                const combined = this.tire.combinedForces(
+                    result.longitudinalForceN,
+                    lateralRaw,
+                    load,
+                    wheelSurfaceMu[index]!,
+                    wheelSurfaceLateralMu[index]!,
+                );
+                const cosSteer = Math.cos(steer);
+                const sinSteer = Math.sin(steer);
+                const bodyLongitudinal =
+                    combined.longitudinal * cosSteer - combined.lateral * sinSteer;
+                const bodyLateral = combined.longitudinal * sinSteer + combined.lateral * cosSteer;
+                totalLongitudinal += bodyLongitudinal;
+                totalLateral += bodyLateral;
+                totalYaw +=
+                    wheelLongOffsets[index]! * bodyLateral -
+                    wheelLatOffsets[index]! * bodyLongitudinal;
+            }
+            if (this.assists.stabilityControl) {
+                const slipAngle = Math.atan2(this.body.state.vy, vxSafe);
+                const slide = clamp((Math.abs(slipAngle) - 0.035) * 4, 0, 1);
+                const kinematicYaw =
+                    (this.body.state.vx / this.config.wheelbaseM) * Math.tan(steerAngle);
+                const yawTargetError = this.body.state.yawRate - kinematicYaw;
+                const yawHold = clamp(speedMagnitude / 16, 0, 1);
+                totalLateral += -this.body.state.vy * this.config.massKg * 3.5 * slide;
+                totalYaw +=
+                    -this.body.state.yawRate * this.config.massKg * 2 * slide -
+                    clamp(yawTargetError, -1.2, 1.2) * this.config.massKg * 0.9 * yawHold;
+            }
+            longitudinalN = totalLongitudinal;
+            lateralN = totalLateral;
+            yawMoment = totalYaw;
+        } else {
+            const frontLongitudinal =
+                wheelResults[0]!.longitudinalForceN + wheelResults[1]!.longitudinalForceN;
+            const rearLongitudinal =
+                wheelResults[2]!.longitudinalForceN + wheelResults[3]!.longitudinalForceN;
+            const vxSafe = Math.max(speedMagnitude, 1);
+            const effectiveSteer = this.body.state.vx >= 0 ? steerAngle : -steerAngle;
+            const a = this.config.wheelbaseM * (1 - this.config.frontWeightBias);
+            const b = this.config.wheelbaseM * this.config.frontWeightBias;
+            const alphaFront =
+                Math.atan2(this.body.state.vy + yawRate * a, vxSafe) - effectiveSteer;
+            const alphaRear = Math.atan2(this.body.state.vy - yawRate * b, vxSafe);
+            const muFront = (wheelSurfaceMu[0]! + wheelSurfaceMu[1]!) / 2;
+            const muRear = (wheelSurfaceMu[2]! + wheelSurfaceMu[3]!) / 2;
+            const lowSpeedGrip = clamp(speedMagnitude / 1.2, 0, 1);
+            const frontLateralRaw =
+                -this.tire.lateralForce(alphaFront, frontAxleLoad, muFront) * lowSpeedGrip;
+            const rearLateralRaw =
+                -this.tire.lateralForce(alphaRear, rearAxleLoad, muRear) * lowSpeedGrip;
+            const combinedFront = this.tire.combinedForces(
+                frontLongitudinal,
+                frontLateralRaw,
+                frontAxleLoad,
+                muFront,
+            );
+            const combinedRear = this.tire.combinedForces(
+                rearLongitudinal,
+                rearLateralRaw,
+                rearAxleLoad,
+                muRear,
+            );
 
-        const slipAngle = Math.atan2(this.body.state.vy, Math.max(speedMagnitude, 1));
-        const slide = clamp((Math.abs(slipAngle) - 0.035) * 4, 0, 1);
-        const kinematicYaw = (this.body.state.vx / this.config.wheelbaseM) * Math.tan(steerAngle);
-        const yawTargetError = this.body.state.yawRate - kinematicYaw;
-        const yawHold = clamp(speedMagnitude / 16, 0, 1);
-        const stabilityLateralN = this.stabilityAssist
-            ? -this.body.state.vy * this.config.massKg * 3.8 * slide
-            : 0;
-        const stabilityYawNm = this.stabilityAssist
-            ? -this.body.state.yawRate * this.config.massKg * 2 * slide -
-              clamp(yawTargetError, -1.2, 1.2) * this.config.massKg * 0.9 * yawHold
-            : 0;
-        const yawMoment =
-            a * combinedFront.lateral * Math.cos(effectiveSteer) -
-            b * combinedRear.lateral +
-            stabilityYawNm;
+            const slipAngle = Math.atan2(this.body.state.vy, Math.max(speedMagnitude, 1));
+            const slide = clamp((Math.abs(slipAngle) - 0.035) * 4, 0, 1);
+            const kinematicYaw =
+                (this.body.state.vx / this.config.wheelbaseM) * Math.tan(steerAngle);
+            const yawTargetError = this.body.state.yawRate - kinematicYaw;
+            const yawHold = clamp(speedMagnitude / 16, 0, 1);
+            const stabilityLateralN = this.stabilityAssist
+                ? -this.body.state.vy * this.config.massKg * 3.8 * slide
+                : 0;
+            const stabilityYawNm = this.stabilityAssist
+                ? -this.body.state.yawRate * this.config.massKg * 2 * slide -
+                  clamp(yawTargetError, -1.2, 1.2) * this.config.massKg * 0.9 * yawHold
+                : 0;
+            const yawMomentArcade =
+                a * combinedFront.lateral * Math.cos(effectiveSteer) -
+                b * combinedRear.lateral +
+                stabilityYawNm;
+            longitudinalN = combinedFront.longitudinal + combinedRear.longitudinal;
+            lateralN = combinedFront.lateral + combinedRear.lateral + stabilityLateralN;
+            yawMoment = yawMomentArcade;
+        }
         const dragN =
             0.5 *
             this.config.aero.airDensity *
@@ -457,8 +593,8 @@ export class VehicleSimulation {
                 : 0;
 
         this.body.step(dt, {
-            longitudinalN: combinedFront.longitudinal + combinedRear.longitudinal,
-            lateralN: combinedFront.lateral + combinedRear.lateral + stabilityLateralN,
+            longitudinalN,
+            lateralN,
             yawMomentNm: yawMoment,
             dragN,
             rollingResistanceN,
@@ -539,6 +675,18 @@ export class VehicleSimulation {
             -0.32,
             0.32,
         );
+        if (this.handlingMode === "simulation") {
+            this.body.state.pitch = clamp(
+                this.body.state.pitch + this.suspensionPitchRad,
+                -0.36,
+                0.36,
+            );
+            this.body.state.roll = clamp(
+                this.body.state.roll + this.suspensionRollRad,
+                -0.36,
+                0.36,
+            );
+        }
 
         const newInputOmega =
             this.gearbox.gear !== 0 ? this.outputShaftOmega() * ratio : this.neutralInputOmega;
@@ -565,6 +713,14 @@ export class VehicleSimulation {
         }
 
         this.recorder.update(dt, () => this.makeSample());
+    }
+
+    setHandlingMode(mode: HandlingMode): void {
+        this.handlingMode = mode;
+    }
+
+    setAssists(assists: Partial<DrivingAssists>): void {
+        Object.assign(this.assists, assists);
     }
 
     grabShifter(): void {
@@ -937,7 +1093,12 @@ export class VehicleSimulation {
         this.events = [];
         this.eventCooldowns.clear();
         this.recorder.clear();
-        this.surfaceMu = this.road.surfaceMuAt(x, y);
+        this.suspensionPitchRad = 0;
+        this.suspensionRollRad = 0;
+        this.surfaceMu =
+            this.handlingMode === "simulation"
+                ? this.road.surfaceAt(x, y).friction
+                : this.road.surfaceMuAt(x, y);
         this.updateTerrainPose();
     }
 

@@ -10,6 +10,7 @@ export interface WheelUpdateInput {
     surfaceMu: number;
     wheelRadiusM: number;
     wheelInertiaKgM2: number;
+    abs?: boolean;
 }
 
 export interface WheelUpdateResult {
@@ -59,44 +60,69 @@ export class WheelModel {
             const kappa = (wheelRadiusM * omega - forwardSpeedMps) / denominator;
             return maxForce * Math.tanh(kappa / peakSlip);
         };
-        const equation = (omega: number): number => {
-            const rollingResistance = brakeTorqueNm * Math.tanh(omega / 0.08);
-            return (
-                (inertia / dt) * (omega - this.omega) +
-                wheelRadiusM * forceAt(omega) +
-                rollingResistance -
-                driveTorqueNm
+        const solve = (brakeTorque: number): { omega: number; force: number } => {
+            const equation = (omega: number): number => {
+                const rollingResistance = brakeTorque * Math.tanh(omega / 0.08);
+                return (
+                    (inertia / dt) * (omega - this.omega) +
+                    wheelRadiusM * forceAt(omega) +
+                    rollingResistance -
+                    driveTorqueNm
+                );
+            };
+
+            const span = Math.max(
+                600,
+                Math.abs(this.omega) + 250,
+                Math.abs(forwardSpeedMps / wheelRadiusM) + 250,
             );
+            let low = -span;
+            let high = span;
+            let lowValue = equation(low);
+            let highValue = equation(high);
+            let guard = 0;
+            while (lowValue > 0 && guard < 8) {
+                low -= span;
+                lowValue = equation(low);
+                guard += 1;
+            }
+            guard = 0;
+            while (highValue < 0 && guard < 8) {
+                high += span;
+                highValue = equation(high);
+                guard += 1;
+            }
+            for (let iteration = 0; iteration < 42; iteration += 1) {
+                const middle = (low + high) * 0.5;
+                const value = equation(middle);
+                if (value > 0) high = middle;
+                else low = middle;
+            }
+            const omega = (low + high) * 0.5;
+            return { omega, force: forceAt(omega) };
         };
 
-        const span = Math.max(
-            600,
-            Math.abs(this.omega) + 250,
-            Math.abs(forwardSpeedMps / wheelRadiusM) + 250,
-        );
-        let low = -span;
-        let high = span;
-        let lowValue = equation(low);
-        let highValue = equation(high);
-        let guard = 0;
-        while (lowValue > 0 && guard < 8) {
-            low -= span;
-            lowValue = equation(low);
-            guard += 1;
+        let solved = solve(brakeTorqueNm);
+        if (input.abs && brakeTorqueNm > 0.5 && Math.abs(forwardSpeedMps) > 1.5) {
+            const targetOmega = forwardSpeedMps / wheelRadiusM;
+            const threshold = targetOmega * 0.85;
+            const belowThreshold = (omega: number): boolean =>
+                targetOmega >= 0 ? omega < threshold : omega > threshold;
+            if (belowThreshold(solved.omega)) {
+                const free = solve(0);
+                if (!belowThreshold(free.omega)) {
+                    let low = 0;
+                    let high = brakeTorqueNm;
+                    for (let iteration = 0; iteration < 12; iteration += 1) {
+                        const middle = (low + high) * 0.5;
+                        if (belowThreshold(solve(middle).omega)) high = middle;
+                        else low = middle;
+                    }
+                    solved = solve(low);
+                }
+            }
         }
-        guard = 0;
-        while (highValue < 0 && guard < 8) {
-            high += span;
-            highValue = equation(high);
-            guard += 1;
-        }
-        for (let iteration = 0; iteration < 42; iteration += 1) {
-            const middle = (low + high) * 0.5;
-            const value = equation(middle);
-            if (value > 0) high = middle;
-            else low = middle;
-        }
-        const solvedOmega = (low + high) * 0.5;
+        const solvedOmega = solved.omega;
         this.omega = Number.isFinite(solvedOmega) ? clamp(solvedOmega, -1200, 1200) : 0;
         const kappa = (wheelRadiusM * this.omega - forwardSpeedMps) / denominator;
         const force = forceAt(this.omega);
