@@ -102,28 +102,40 @@ export class ThemeBuilder {
     private buildDelineators(): void {
         for (const s of this.slots(18, 7)) {
             const road = this.world.sample(s);
+            const random = this.slotRandom(s, 0xd311);
             for (const side of [-1, 1] as const) {
                 const lateral = side * (road.halfWidthM + 2.5);
                 const base = this.world.sampleAt(s, lateral).heightM;
+                const postHeight = 0.82 + random() * 0.22;
                 this.addBox(
                     "delineator-post",
-                    this.materials.curb,
+                    this.materials.markings,
                     s,
                     lateral,
                     0.1,
-                    0.9,
+                    postHeight,
                     0.1,
                     base,
                 );
                 this.addBox(
+                    "delineator-band",
+                    this.materials.roof,
+                    s,
+                    lateral,
+                    0.106,
+                    0.16,
+                    0.106,
+                    base + postHeight - 0.3,
+                );
+                this.addBox(
                     "delineator-reflector",
-                    this.materials.markings,
+                    this.materials.hazard,
                     s,
                     lateral,
                     0.08,
-                    0.12,
+                    0.13,
                     0.05,
-                    base + 0.74,
+                    base + postHeight - 0.15,
                 );
             }
         }
@@ -875,6 +887,12 @@ export class ThemeBuilder {
                 const random = this.slotRandom(s, side === 1 ? 0x6e31 : 0x6e32);
                 this.buildGantryCrane(s, side, random);
             }
+            for (const s of this.slots(150, 55)) {
+                if (!this.isTheme(s, "industrial")) continue;
+                const random = this.slotRandom(s, side === 1 ? 0x31a1 : 0x31b2);
+                if (random() < 0.2) continue;
+                this.buildSiloCluster(s, side, random);
+            }
         }
         this.addRocks(4);
         this.addGrassTufts(10);
@@ -942,6 +960,64 @@ export class ThemeBuilder {
             frontage * 0.6,
             base + 5.2,
         );
+        this.addBox(
+            "warehouse-dock-canopy",
+            this.materials.warehouse,
+            s,
+            side * (inner - 1.1),
+            2.4,
+            0.18,
+            frontage * 0.36,
+            base + 5.9,
+        );
+        for (const offset of [frontage * 0.2, frontage * 0.36]) {
+            this.addBox(
+                "warehouse-door",
+                this.materials.roof,
+                s + offset,
+                side * (inner - 0.06),
+                0.18,
+                4.6,
+                6.4,
+                base,
+            );
+        }
+        for (const offset of [-frontage * 0.36, frontage * 0.36]) {
+            this.addBox(
+                "warehouse-lamp",
+                this.materials.tunnelLamp,
+                s + offset,
+                side * (inner - 0.2),
+                0.5,
+                0.2,
+                0.32,
+                base + 5.0,
+            );
+        }
+        if (random() < 0.6) {
+            this.addBox(
+                "warehouse-sign",
+                this.materials.signLit,
+                s,
+                side * (inner - 0.14),
+                0.14,
+                0.9,
+                frontage * 0.34,
+                base + height - 1.2,
+            );
+        }
+        for (const offset of [-frontage * 0.25, frontage * 0.25]) {
+            this.addBox(
+                "warehouse-vent",
+                this.materials.fence,
+                s + offset,
+                lateral + (random() - 0.5) * depth * 0.4,
+                1.6,
+                0.7,
+                1.6,
+                base + height + 0.35,
+            );
+        }
     }
 
     private buildFactoryHall(s: number, side: number, random: () => number): void {
@@ -1050,18 +1126,134 @@ export class ThemeBuilder {
 
     private buildContainers(s: number, side: number, random: () => number): void {
         const road = this.world.sample(s);
-        const lateral = side * (road.halfWidthM + 8.2);
-        const base = this.world.sampleAt(s, lateral).heightM;
-        const stack = 1 + Math.floor(random() * 4);
         const colors = [
             this.materials.containerA,
             this.materials.containerB,
             this.materials.containerC,
         ];
-        for (let level = 0; level < stack; level += 1) {
-            const color = colors[Math.floor(random() * colors.length)]!;
-            this.addBox("container", color, s, lateral, 2.4, 2.6, 6, base + level * 2.6);
+        const clusters = 1 + Math.floor(random() * 2);
+        for (let cluster = 0; cluster < clusters; cluster += 1) {
+            const stackS = s + (cluster === 0 ? 0 : (random() - 0.5) * 3);
+            const lateral = side * (road.halfWidthM + 8.2 + cluster * 3.1 + random() * 1.2);
+            const base = this.world.sampleAt(stackS, lateral).heightM;
+            const stack = 1 + Math.floor(random() * 4);
+            for (let level = 0; level < stack; level += 1) {
+                const color = colors[Math.floor(random() * colors.length)]!;
+                this.addBox(
+                    "container",
+                    color,
+                    stackS + (random() - 0.5) * 0.25,
+                    lateral,
+                    2.4,
+                    2.55,
+                    6,
+                    base + level * 2.6,
+                );
+                this.addBox(
+                    "container-trim",
+                    this.materials.fence,
+                    stackS,
+                    lateral - side * 1.2,
+                    0.08,
+                    0.16,
+                    6.05,
+                    base + level * 2.6 + 0.25,
+                );
+            }
         }
+        if (random() < 0.6) {
+            const crateLateral = side * (road.halfWidthM + 7.3);
+            const crateBase = this.world.sampleAt(s + 2, crateLateral).heightM;
+            this.addBox(
+                "crate",
+                this.materials.warehouse,
+                s + 2.2,
+                crateLateral,
+                1.4,
+                1.3,
+                1.4,
+                crateBase,
+            );
+            this.addBox(
+                "crate",
+                this.materials.hazard,
+                s + 2.2,
+                crateLateral,
+                1.0,
+                1.32,
+                0.16,
+                crateBase + 0.35,
+            );
+        }
+    }
+
+    private buildSiloCluster(s: number, side: number, random: () => number): void {
+        const road = this.world.sample(s);
+        const lateral = side * (road.halfWidthM + 52 + random() * 8);
+        const base = this.world.sampleAt(s, lateral).heightM;
+        const count = 2 + Math.floor(random() * 2);
+        const roofSource = this.materials.coneSource("silo-roof", this.materials.tank, 12);
+        for (let index = 0; index < count; index += 1) {
+            const siloS = s + (index - (count - 1) * 0.5) * 7.4;
+            const siloLateral = lateral + side * (index % 2 === 0 ? 0 : 2.6);
+            const diameter = 5.2 + random() * 1.6;
+            const height = 12 + random() * 8;
+            const siloBase = Math.max(base, this.world.sampleAt(siloS, siloLateral).heightM);
+            this.addCylinder(
+                "silo",
+                this.materials.tank,
+                siloS,
+                siloLateral,
+                diameter,
+                height,
+                siloBase,
+                14,
+            );
+            for (let ring = 2.2; ring < height - 1; ring += 3.2) {
+                this.addCylinder(
+                    "silo-band",
+                    this.materials.fence,
+                    siloS,
+                    siloLateral,
+                    diameter + 0.18,
+                    0.18,
+                    siloBase + ring,
+                    14,
+                );
+            }
+            this.place(
+                roofSource,
+                siloS,
+                siloLateral,
+                siloBase + height + 1.15,
+                diameter * 1.02,
+                2.4,
+                diameter * 1.02,
+                0,
+            );
+            this.addBox(
+                "silo-ladder",
+                this.materials.fence,
+                siloS,
+                siloLateral - side * (diameter * 0.5 + 0.12),
+                0.12,
+                height,
+                0.72,
+                siloBase,
+            );
+        }
+        const conveyorY = base + 15.5;
+        this.addBox("silo-conveyor", this.materials.fence, s, lateral, 0.7, 0.8, 0.7, conveyorY);
+        this.addBox(
+            "silo-conveyor-leg",
+            this.materials.fence,
+            s + 2.8,
+            lateral,
+            0.22,
+            conveyorY - base,
+            0.22,
+            base,
+        );
     }
 
     private buildStorageTank(s: number, side: number, random: () => number): void {
@@ -1328,6 +1520,111 @@ export class ThemeBuilder {
                     1.5,
                     base + radius * 0.62,
                 );
+                this.addBox(
+                    "tunnel-light-housing",
+                    this.materials.fence,
+                    s,
+                    side * (radius * 0.78 + 0.16),
+                    0.16,
+                    0.42,
+                    1.8,
+                    base + radius * 0.62,
+                );
+            }
+            this.addBox(
+                "tunnel-ceiling-light",
+                this.materials.tunnelLamp,
+                s,
+                0,
+                0.42,
+                0.12,
+                3.4,
+                base + (road.halfWidthM + 2) * 0.95 - 0.16,
+            );
+        }
+
+        const ribFirst = Math.ceil((this.startS + 8) / 16) * 16;
+        for (let s = ribFirst; s < this.startS + this.lengthM; s += 16) {
+            const ribRows: Vec3[][] = [];
+            for (const offset of [0, 0.85]) {
+                const rs = s + offset;
+                const road = this.world.sample(rs);
+                const base = this.world.sampleAt(rs, 0).heightM;
+                const radius = road.halfWidthM + 1.84;
+                const rise = (road.halfWidthM + 2) * 0.95 * 0.98;
+                const row: Vec3[] = [];
+                for (let i = 1; i < 14; i += 1) {
+                    const angle = (i / 14) * Math.PI;
+                    row.push(
+                        this.point(road, Math.cos(angle) * radius, base + Math.sin(angle) * rise),
+                    );
+                }
+                ribRows.push(row);
+            }
+            this.surface(`tunnel-rib-${Math.round(s)}`, ribRows, this.materials.wallB, 1 / 3);
+            const half = this.world.sample(s).halfWidthM;
+            for (const side of [-1, 1] as const) {
+                this.addBox(
+                    "tunnel-corbel",
+                    this.materials.curb,
+                    s,
+                    side * (half + 1.72),
+                    0.42,
+                    2.6,
+                    0.55,
+                    this.world.sampleAt(s, 0).heightM,
+                );
+            }
+        }
+
+        const ventFirst = Math.ceil((this.startS + 14) / 24) * 24;
+        for (let s = ventFirst; s < this.startS + this.lengthM; s += 24) {
+            const road = this.world.sample(s);
+            const base = this.world.sampleAt(s, 0).heightM;
+            for (const side of [-1, 1] as const) {
+                const lateral = side * (road.halfWidthM + 1.5);
+                this.addBox(
+                    "tunnel-vent",
+                    this.materials.fence,
+                    s,
+                    lateral,
+                    0.16,
+                    1.15,
+                    3.4,
+                    base + 2.35,
+                );
+                for (let slat = 0; slat < 4; slat += 1) {
+                    this.addBox(
+                        "tunnel-vent-slat",
+                        this.materials.roof,
+                        s,
+                        lateral - side * 0.1,
+                        0.06,
+                        0.08,
+                        3.1,
+                        base + 1.98 + slat * 0.24,
+                    );
+                }
+                this.addBox(
+                    "tunnel-walkway",
+                    this.materials.foundation,
+                    s + 12,
+                    side * (road.halfWidthM + 0.85),
+                    1.0,
+                    0.24,
+                    23.6,
+                    base - 0.02,
+                );
+                this.addBox(
+                    "tunnel-marker",
+                    this.materials.hazard,
+                    s + 12,
+                    side * (road.halfWidthM + 0.38),
+                    0.12,
+                    0.34,
+                    0.6,
+                    base + 0.1,
+                );
             }
         }
     }
@@ -1344,6 +1641,22 @@ export class ThemeBuilder {
             deckRows.push([this.point(road, -width, base), this.point(road, width, base)]);
             leftFascia.push([this.point(road, -width, base), this.point(road, -width, base - 1.6)]);
             rightFascia.push([this.point(road, width, base), this.point(road, width, base - 1.6)]);
+            if ((s - this.startS) % 16 < 8) {
+                const roadNow = this.world.sample(s);
+                const baseNow = this.world.sampleAt(s, 0).heightM - 2.2;
+                for (const side of [-1, 1] as const) {
+                    this.addBox(
+                        "bridge-girder",
+                        this.materials.foundation,
+                        s + 4,
+                        side * (roadNow.halfWidthM - 1.1),
+                        0.9,
+                        0.85,
+                        8.1,
+                        baseNow,
+                    );
+                }
+            }
         }
         this.surface("bridge-deck", deckRows, this.materials.foundation, 1 / 3);
         this.surface("bridge-fascia-left", leftFascia, this.materials.wallB, 1 / 3);
@@ -1377,7 +1690,33 @@ export class ThemeBuilder {
                         base - 0.4 + height,
                     );
                 }
+                this.addBox(
+                    "bridge-kickplate",
+                    this.materials.foundation,
+                    s + 1.5,
+                    lateral,
+                    0.08,
+                    0.22,
+                    3.05,
+                    base - 0.36,
+                );
             }
+        }
+
+        const jointFirst = Math.ceil((this.startS + 10) / 24) * 24;
+        for (let s = jointFirst; s < this.startS + this.lengthM; s += 24) {
+            const road = this.world.sample(s);
+            const base = this.world.sampleAt(s, 0).heightM;
+            this.addBox(
+                "bridge-expansion-joint",
+                this.materials.roof,
+                s,
+                0,
+                road.halfWidthM * 2,
+                0.03,
+                0.42,
+                base + 0.04,
+            );
         }
 
         const pylonFirst = Math.ceil((this.startS + 20) / 40) * 40;
@@ -1408,169 +1747,513 @@ export class ThemeBuilder {
                 1.4,
                 base - 0.9,
             );
+
+            const towerTop = base + 15.5;
+            for (const side of [-1, 1] as const) {
+                const lateral = side * (road.halfWidthM - 0.8);
+                this.addCylinder(
+                    "bridge-tower",
+                    this.materials.wallB,
+                    s,
+                    lateral,
+                    1.35,
+                    16.5,
+                    base,
+                    10,
+                );
+                this.addBox(
+                    "bridge-tower-beacon",
+                    this.materials.signalRed,
+                    s,
+                    lateral,
+                    0.26,
+                    0.26,
+                    0.26,
+                    towerTop - 0.3,
+                );
+                for (const offset of [8, 15, 22]) {
+                    for (const direction of [-1, 1] as const) {
+                        const deckS = s + direction * offset;
+                        const deckY = this.world.sampleAt(deckS, 0).heightM + 0.35;
+                        this.addCable(
+                            s,
+                            lateral,
+                            towerTop - 1.2,
+                            s + direction * offset,
+                            lateral,
+                            deckY,
+                        );
+                    }
+                }
+            }
+            this.addBox(
+                "bridge-tower-cap",
+                this.materials.wallB,
+                s,
+                0,
+                2 * (road.halfWidthM - 0.8) + 2.4,
+                1.1,
+                1.7,
+                towerTop - 0.6,
+            );
+            this.addBox(
+                "bridge-tower-brace",
+                this.materials.wallB,
+                s,
+                0,
+                2 * (road.halfWidthM - 0.8) + 0.6,
+                0.5,
+                0.7,
+                base + 7.4,
+            );
+        }
+
+        const lampFirst = Math.ceil((this.startS + 12) / 24) * 24;
+        for (let s = lampFirst; s < this.startS + this.lengthM; s += 24) {
+            const road = this.world.sample(s);
+            const base = this.world.sampleAt(s, 0).heightM;
+            for (const side of [-1, 1] as const) {
+                const lateral = side * (road.halfWidthM - 0.3);
+                this.addCylinder(
+                    "bridge-lamp-post",
+                    this.materials.fence,
+                    s,
+                    lateral,
+                    0.14,
+                    5.4,
+                    base - 0.3,
+                );
+                this.addBox(
+                    "bridge-lamp-arm",
+                    this.materials.fence,
+                    s,
+                    side * (road.halfWidthM - 1.5),
+                    1.6,
+                    0.1,
+                    0.12,
+                    base + 4.95,
+                );
+                this.addBox(
+                    "bridge-lamp-head",
+                    this.materials.tunnelLamp,
+                    s,
+                    side * (road.halfWidthM - 2.2),
+                    0.5,
+                    0.14,
+                    0.3,
+                    base + 4.88,
+                );
+            }
         }
 
         this.addWater([-200, -140, -80, 0, 80, 140, 200], level);
     }
 
+    private addCable(
+        s0: number,
+        lateral0: number,
+        y0: number,
+        s1: number,
+        lateral1: number,
+        y1: number,
+    ): void {
+        const midS = (s0 + s1) * 0.5;
+        const midLateral = (lateral0 + lateral1) * 0.5;
+        const along = s1 - s0;
+        const rise = y1 - y0;
+        const length = Math.hypot(along, rise);
+        const tilt = Math.atan2(along, rise);
+        this.place(
+            this.materials.cylinderSource("bridge-cable", this.materials.fence, 5),
+            midS,
+            midLateral,
+            (y0 + y1) * 0.5,
+            0.13,
+            length,
+            0.13,
+            0,
+            tilt,
+        );
+    }
+
     private buildCoast(): void {
         const level = waterLevelFor(this.world);
         this.addWater([-220, -170, -120, -75, -44], level);
+        this.addWaterBand(
+            [-66, -55, -44],
+            level + 0.07,
+            this.materials.shallowWater,
+            1 / 12,
+            "water-shallow",
+        );
+        this.addWaterBand([-50, -47, -44], level + 0.12, this.materials.foam, 1 / 6, "water-foam");
 
         const sandRows: Vec3[][] = [];
         for (let s = this.startS; s <= this.startS + this.lengthM + 0.001; s += 10) {
             const road = this.world.sample(s);
             const row: Vec3[] = [];
-            for (const lateral of [-44, -34, -24, -15, -7]) {
+            for (const lateral of [-58, -44, -34, -24, -15, -7]) {
                 row.push(this.point(road, lateral, this.world.sampleAt(s, lateral).heightM + 0.04));
             }
             sandRows.push(row);
         }
         this.surface("coast-beach", sandRows, this.materials.sand, 1 / 4);
 
+        for (const s of this.slots(22, 6)) {
+            if (!this.isTheme(s, "coast")) continue;
+            const random = this.slotRandom(s, 0x7cd1);
+            if (random() < 0.2) continue;
+            const road = this.world.sample(s);
+            const lateral = -(road.halfWidthM + 20 + random() * 20);
+            const base = this.world.sampleAt(s, lateral).heightM;
+            const scale = 1.1 + random() * 1.6;
+            this.place(
+                this.materials.rock,
+                s,
+                lateral,
+                base + scale * 0.35,
+                scale * 1.9,
+                scale * 0.9,
+                scale * 1.5,
+                random() * Math.PI * 2,
+            );
+            if (random() < 0.6) {
+                this.place(
+                    this.materials.rock,
+                    s + 2 + random() * 3,
+                    lateral - 2 - random() * 3,
+                    base + scale * 0.2,
+                    scale * 1.1,
+                    scale * 0.6,
+                    scale,
+                    random() * Math.PI * 2,
+                );
+            }
+            if (random() < 0.35) {
+                const cliffHeight = 3 + random() * 5;
+                this.place(
+                    this.materials.cylinderSource("coast-rock", this.materials.rockMaterial, 7),
+                    s,
+                    lateral + 4,
+                    base + cliffHeight * 0.42,
+                    2.2 + random() * 2,
+                    cliffHeight,
+                    2 + random() * 1.6,
+                    random() * Math.PI * 2,
+                );
+            }
+        }
+
         for (const s of this.slots(20, 6)) {
             if (!this.isTheme(s, "coast")) continue;
             const random = this.slotRandom(s, 0x77cc);
-            const road = this.world.sample(s);
-            const lateral = -(road.halfWidthM + 8 + random() * 16);
-            const base = this.world.sampleAt(s, lateral).heightM;
-            const height = 6 + random() * 4;
-            this.place(
-                this.materials.treeTrunk,
-                s,
-                lateral,
-                base + height * 0.5,
-                0.7,
-                height / 5,
-                0.7,
-                random() * Math.PI,
-            );
-            this.place(
-                this.materials.coneSource("palm-frond", this.materials.palmFrond, 6),
-                s,
-                lateral,
-                base + height + 0.3,
-                5.5,
-                1.5,
-                5.5,
-                random() * Math.PI * 2,
-            );
-            this.place(
-                this.materials.coneSource("palm-frond-small", this.materials.palmFrond, 6),
-                s,
-                lateral,
-                base + height - 0.6,
-                3.6,
-                1.1,
-                3.6,
-                random() * Math.PI * 2,
-            );
-        }
-        this.addRocks(8);
-        this.addGrassTufts(18);
-    }
-
-    private buildForest(): void {
-        this.addTrees(26, false);
-        this.addRocks(5);
-        this.addGrassTufts(34);
-    }
-
-    private buildAlpine(summit: boolean): void {
-        this.addTrees(24, true);
-        this.addRocks(12);
-        this.addSnowPatches(summit ? 34 : 16);
-        this.addGrassTufts(8);
-        this.buildMountainCliffs(summit);
-        this.buildChevronSigns();
-        this.buildPassMarkers();
-    }
-
-    private buildMountainCliffs(summit: boolean): void {
-        for (const side of [-1, 1] as const) {
-            for (const s of this.slots(26, 10)) {
-                if (!this.isTheme(s, "alpine", "mountain", "summit")) continue;
-                const random = this.slotRandom(s, side === 1 ? 0x3c1d : 0x3d2e);
-                if (random() < 0.25) continue;
+            if (random() < 0.12) continue;
+            this.buildPalm(s, random);
+            if (random() < 0.45) {
                 const road = this.world.sample(s);
-                const distance = 22 + random() * 34;
-                const lateral = side * (road.halfWidthM + distance);
+                const lateral = -(road.halfWidthM + 12 + random() * 14);
                 const base = this.world.sampleAt(s, lateral).heightM;
-                const height = 6 + random() * (summit ? 24 : 16);
-                const width = 5 + random() * 9;
-                const depth = 5 + random() * 10;
-                this.place(
-                    this.materials.rock,
-                    s,
-                    lateral,
-                    base + height * 0.35,
-                    width,
-                    height,
-                    depth,
-                    random() * Math.PI * 2,
-                );
-                if (random() < 0.45) {
+                for (let frond = 0; frond < 4; frond += 1) {
+                    const angle = random() * Math.PI * 2;
+                    const height = 4.5 + random() * 3.5;
                     this.place(
-                        this.materials.rock,
-                        s + 6 + random() * 5,
-                        lateral + side * (3 + random() * 6),
-                        base + height * 0.2,
-                        width * 0.7,
-                        height * 0.7,
-                        depth * 0.8,
+                        this.materials.cylinderSource(
+                            "coast-cliff",
+                            this.materials.rockMaterial,
+                            7,
+                        ),
+                        s + Math.cos(angle) * 1.2,
+                        lateral + Math.sin(angle) * 1.2,
+                        base + height * 0.42,
+                        1.1 + random() * 1.2,
+                        height,
+                        1.0 + random() * 1.0,
                         random() * Math.PI * 2,
                     );
                 }
             }
         }
-        // A rock cut on the uphill side and distant snow peaks make the pass read
-        // as a mountain rather than a wide road with boulders.
-        for (const s of this.slots(38, 12)) {
+        this.addRocks(8);
+        this.addUndergrowth(14);
+        this.addGrassTufts(22);
+    }
+
+    private buildPalm(s: number, random: () => number): void {
+        const road = this.world.sample(s);
+        const lateral = -(road.halfWidthM + 8 + random() * 16);
+        const base = this.world.sampleAt(s, lateral).heightM;
+        const height = 5.5 + random() * 4.5;
+        const lean = (random() - 0.5) * 0.5;
+        this.place(
+            this.materials.treeTrunk,
+            s,
+            lateral,
+            base + height * 0.26,
+            0.7,
+            height * 0.3,
+            0.7,
+            random() * Math.PI,
+            lean * 0.5,
+        );
+        this.place(
+            this.materials.treeTrunk,
+            s - lean * 1.5,
+            lateral,
+            base + height * 0.7,
+            0.58,
+            height * 0.34,
+            0.58,
+            random() * Math.PI,
+            lean,
+        );
+        const top = base + height - 0.15;
+        const fronds = 4 + Math.floor(random() * 3);
+        for (let frond = 0; frond < fronds; frond += 1) {
+            const angle = (frond / fronds) * Math.PI * 2 + random() * 0.7;
+            this.place(
+                this.materials.coneSource("palm-frond", this.materials.palmFrond, 6),
+                s + Math.cos(angle) * 1.35,
+                lateral + Math.sin(angle) * 1.35,
+                top - 0.1 - random() * 0.25,
+                1.4 + random() * 0.5,
+                4.4 + random() * 1.8,
+                1.1 + random() * 0.4,
+                angle,
+                1.05 + random() * 0.45,
+            );
+        }
+        this.place(
+            this.materials.coneSource("palm-frond-small", this.materials.palmFrond, 6),
+            s,
+            lateral,
+            top + 0.75,
+            2.2,
+            1.4,
+            2.2,
+            random() * Math.PI * 2,
+        );
+    }
+
+    private buildForest(): void {
+        this.addTrees(42, false);
+        this.addRocks(9);
+        this.addGrassTufts(46);
+        this.addUndergrowth(26);
+        this.addFallenLogs(5);
+    }
+
+    private buildAlpine(summit: boolean): void {
+        this.addTrees(30, true);
+        this.addRocks(10);
+        this.addSnowPatches(summit ? 36 : 20);
+        this.addGrassTufts(10);
+        this.addUndergrowth(10);
+        this.buildMountainCliffs(summit);
+        this.buildChevronSigns();
+        this.buildPassMarkers();
+        this.buildSnowBanks(summit);
+    }
+
+    private buildMountainCliffs(summit: boolean): void {
+        for (const side of [-1, 1] as const) {
+            for (const s of this.slots(24, 8)) {
+                if (!this.isTheme(s, "alpine", "mountain", "summit")) continue;
+                const random = this.slotRandom(s, side === 1 ? 0x3c1d : 0x3d2e);
+                if (random() < 0.2) continue;
+                const road = this.world.sample(s);
+                const distance = 20 + random() * 32;
+                const lateral = side * (road.halfWidthM + distance);
+                const base = this.world.sampleAt(s, lateral).heightM;
+                const scale = summit ? 3.2 + random() * 4.2 : 2.4 + random() * 3.2;
+                this.rockFormation(s, lateral, base, random, scale, random() < 0.45 || summit);
+            }
+            for (const s of this.slots(58, 20)) {
+                if (!this.isTheme(s, "alpine", "mountain", "summit")) continue;
+                const random = this.slotRandom(s, side === 1 ? 0x5c1d : 0x5d2e);
+                if (random() < 0.25) continue;
+                const road = this.world.sample(s);
+                const lateral = side * (road.halfWidthM + 36 + random() * 44);
+                const base = this.world.sampleAt(s, lateral).heightM;
+                const height = 14 + random() * 24;
+                this.place(
+                    this.materials.coneSource("alpine-spire", this.materials.rockMaterial, 8),
+                    s,
+                    lateral,
+                    base + height * 0.42,
+                    8 + random() * 10,
+                    height,
+                    8 + random() * 10,
+                    random() * Math.PI * 2,
+                );
+                if (random() < 0.6 || summit) {
+                    this.place(
+                        this.materials.coneSource("snow-cap", this.materials.snow, 9),
+                        s,
+                        lateral,
+                        base + height * 0.86,
+                        (8 + random() * 7) * 0.66,
+                        height * 0.34,
+                        (8 + random() * 7) * 0.66,
+                        random() * Math.PI * 2,
+                    );
+                }
+            }
+        }
+        // Rock cut on the uphill side gives the pass a mountain-road silhouette.
+        for (const s of this.slots(30, 10)) {
             if (!this.isTheme(s, "alpine", "mountain", "summit")) continue;
             const random = this.slotRandom(s, 0x7a5b);
             const road = this.world.sample(s);
-            const lateral = road.halfWidthM + 4 + random() * 7;
+            const lateral = road.halfWidthM + 3.6 + random() * 6;
             const base = this.world.sampleAt(s, lateral).heightM;
-            const height = 6 + random() * 15;
+            const height = 5 + random() * 12;
             this.place(
-                this.materials.rock,
+                this.materials.cylinderSource("cliff-column", this.materials.rockMaterial, 7),
                 s,
                 lateral,
-                base + height * 0.4,
-                4 + random() * 5,
+                base + height * 0.42,
+                3 + random() * 3.5,
                 height,
-                6 + random() * 7,
+                3 + random() * 3.5,
+                random() * Math.PI * 2,
+            );
+            if (random() < 0.55) {
+                this.place(
+                    this.materials.boxSource("cliff-slab", this.materials.rockMaterial),
+                    s + 1.5 + random() * 2,
+                    lateral + 1 + random() * 2,
+                    base + height * 0.72,
+                    3 + random() * 4,
+                    height * 0.42,
+                    4 + random() * 4,
+                    random() * 0.6,
+                );
+            }
+        }
+        // Three layered distant ridges fade into the fog like real ranges.
+        const ridges: Array<[number, number, number, number]> = [
+            [150, 70, 42, 0x4a11],
+            [250, 120, 58, 0x5b22],
+            [370, 190, 78, 0x6c33],
+        ];
+        for (const [distance, spread, heightBase, salt] of ridges) {
+            for (const side of [-1, 1] as const) {
+                for (const s of this.slots(82, 12)) {
+                    if (!this.isTheme(s, "alpine", "mountain", "summit")) continue;
+                    const random = this.slotRandom(s, salt + (side === 1 ? 1 : 2));
+                    if (random() < 0.35) continue;
+                    const road = this.world.sample(s);
+                    const lateral = side * (road.halfWidthM + distance + random() * spread);
+                    const base = this.world.sampleAt(s, lateral).heightM;
+                    const height = heightBase * (0.7 + random() * 0.9);
+                    const width = height * (1.05 + random() * 0.5);
+                    this.place(
+                        this.materials.coneSource("ridge-peak", this.materials.rockMaterial, 8),
+                        s,
+                        lateral,
+                        base + height * 0.44,
+                        width,
+                        height,
+                        width * (0.7 + random() * 0.5),
+                        random() * Math.PI * 2,
+                    );
+                    this.place(
+                        this.materials.coneSource("snow-cap", this.materials.snow, 9),
+                        s,
+                        lateral,
+                        base + height * 0.86,
+                        width * 0.62,
+                        height * 0.3,
+                        width * 0.62 * 0.8,
+                        random() * Math.PI * 2,
+                    );
+                }
+            }
+        }
+    }
+
+    private rockFormation(
+        s: number,
+        lateral: number,
+        base: number,
+        random: () => number,
+        scale: number,
+        snowy: boolean,
+    ): void {
+        const columns = 1 + Math.floor(random() * 3);
+        let tallest = 0;
+        for (let column = 0; column < columns; column += 1) {
+            const offsetS = (random() - 0.5) * scale * 1.8;
+            const offsetLateral = (random() - 0.5) * scale * 1.2;
+            const height = scale * (1.5 + random() * 2.2);
+            const width = scale * (0.65 + random() * 0.7);
+            tallest = Math.max(tallest, height);
+            this.place(
+                this.materials.cylinderSource("cliff-column", this.materials.rockMaterial, 7),
+                s + offsetS,
+                lateral + offsetLateral,
+                base + height * 0.42,
+                width,
+                height,
+                width * (0.8 + random() * 0.5),
+                random() * Math.PI * 2,
+            );
+            if (random() < 0.5) {
+                this.place(
+                    this.materials.boxSource("cliff-slab", this.materials.rockMaterial),
+                    s + offsetS + (random() - 0.5) * scale,
+                    lateral + offsetLateral,
+                    base + height * (0.55 + random() * 0.25),
+                    scale * (0.9 + random() * 0.7),
+                    scale * (0.35 + random() * 0.4),
+                    scale * (1.0 + random() * 0.8),
+                    random() * Math.PI * 2,
+                );
+            }
+        }
+        this.place(
+            this.materials.rock,
+            s,
+            lateral,
+            base + scale * 0.35,
+            scale * 1.8,
+            scale * (0.9 + random() * 0.5),
+            scale * (1.4 + random() * 0.5),
+            random() * Math.PI * 2,
+        );
+        if (snowy && tallest > 3) {
+            this.place(
+                this.materials.coneSource("snow-cap", this.materials.snow, 9),
+                s,
+                lateral,
+                base + tallest * 0.86,
+                scale * 1.05,
+                tallest * 0.32,
+                scale * 1.05,
                 random() * Math.PI * 2,
             );
         }
+    }
+
+    private buildSnowBanks(summit: boolean): void {
         for (const side of [-1, 1] as const) {
-            for (const s of this.slots(90, 30)) {
+            for (const s of this.slots(15, 4)) {
                 if (!this.isTheme(s, "alpine", "mountain", "summit")) continue;
-                const random = this.slotRandom(s, side === 1 ? 0x4a11 : 0x4b22);
-                if (random() < 0.45) continue;
-                const lateral = side * (130 + random() * 150);
+                const random = this.slotRandom(s, side === 1 ? 0x51a1 : 0x52b2);
+                if (random() < (summit ? 0.15 : 0.4)) continue;
+                const road = this.world.sample(s);
+                const lateral = side * (road.halfWidthM + 3.4 + random() * 1.1);
                 const base = this.world.sampleAt(s, lateral).heightM;
-                const height = 45 + random() * 95;
-                const width = 55 + random() * 70;
+                const size = 0.8 + random() * 1.2;
                 this.place(
-                    this.materials.rock,
+                    this.materials.cylinderSource("snow-bank", this.materials.snow, 8),
                     s,
                     lateral,
-                    base + height * 0.1,
-                    width,
-                    height,
-                    width,
-                    random() * Math.PI * 2,
-                );
-                this.place(
-                    this.materials.coneSource("snow-cap", this.materials.snow, 9),
-                    s,
-                    lateral,
-                    base + height * 0.75,
-                    width * 0.72,
-                    height * 0.4,
-                    width * 0.72,
-                    random() * Math.PI * 2,
+                    base + size * 0.06,
+                    size * 1.2,
+                    size * (0.35 + random() * 0.3),
+                    size * 2.4,
+                    random() * Math.PI,
                 );
             }
         }
@@ -1641,9 +2324,10 @@ export class ThemeBuilder {
     }
 
     private buildDefault(): void {
-        this.addTrees(12, false);
-        this.addRocks(4);
-        this.addGrassTufts(22);
+        this.addTrees(16, false);
+        this.addRocks(6);
+        this.addGrassTufts(30);
+        this.addUndergrowth(16);
     }
 
     private addTrees(count: number, conifer: boolean): void {
@@ -1653,46 +2337,170 @@ export class ThemeBuilder {
             if (!this.isTheme(s, ...themes)) continue;
             const side = this.random() < 0.5 ? -1 : 1;
             const road = this.world.sample(s);
-            const lateral = side * (road.halfWidthM + 6 + this.random() * 42);
+            const lateral = side * (road.halfWidthM + 5 + this.random() * 40);
             const base = this.world.sampleAt(s, lateral).heightM;
-            const height = 5 + this.random() * 7;
-            const trunkHeight = height * (conifer ? 0.4 : 0.55);
+            if (conifer || this.random() < 0.32) {
+                this.buildConifer(s, lateral, base, 5 + this.random() * 8);
+            } else {
+                this.buildBroadleaf(s, lateral, base, 5 + this.random() * 6);
+            }
+            if (this.random() < (conifer ? 0.35 : 0.55)) {
+                const offsetS = s + (this.random() - 0.5) * 7;
+                const offsetLateral =
+                    lateral + side * (2 + this.random() * 6) * (this.random() < 0.5 ? 1 : -1);
+                const clusterBase = this.world.sampleAt(offsetS, offsetLateral).heightM;
+                if (conifer) {
+                    this.buildConifer(offsetS, offsetLateral, clusterBase, 4 + this.random() * 7);
+                } else {
+                    this.buildBroadleaf(offsetS, offsetLateral, clusterBase, 4 + this.random() * 5);
+                }
+            }
+        }
+    }
+
+    private buildConifer(s: number, lateral: number, base: number, height: number): void {
+        const trunkHeight = height * 0.34;
+        this.place(
+            this.materials.treeTrunk,
+            s,
+            lateral,
+            base + trunkHeight * 0.5,
+            0.55 + this.random() * 0.35,
+            trunkHeight / 5,
+            0.55 + this.random() * 0.35,
+            this.random() * Math.PI * 2,
+        );
+        const source = this.materials.coneSource("pine", this.materials.pine, 7);
+        const tiers = height > 8 ? 3 : 2;
+        const totalCanopy = height - trunkHeight * 0.55;
+        let y = base + trunkHeight * 0.72;
+        for (let tier = 0; tier < tiers; tier += 1) {
+            const progress = tier / (tiers + 0.6);
+            const width = height * (0.37 - progress * 0.22) * (0.9 + this.random() * 0.25);
+            const tierHeight = totalCanopy * (0.56 - progress * 0.12);
             this.place(
-                this.materials.treeTrunk,
-                s,
-                lateral,
-                base + trunkHeight * 0.5,
-                0.6 + this.random() * 0.5,
-                trunkHeight / 5,
-                0.6 + this.random() * 0.5,
+                source,
+                s + (this.random() - 0.5) * 0.4,
+                lateral + (this.random() - 0.5) * 0.4,
+                y + tierHeight * 0.5,
+                width,
+                tierHeight,
+                width,
                 this.random() * Math.PI * 2,
             );
-            if (conifer) {
-                const source = this.materials.coneSource("pine", this.materials.pine, 7);
-                const canopyHeight = height - trunkHeight * 0.6;
-                this.place(
-                    source,
-                    s,
-                    lateral,
-                    base + trunkHeight * 0.6 + canopyHeight * 0.5,
-                    height * 0.34,
-                    canopyHeight,
-                    height * 0.34,
-                    this.random() * Math.PI * 2,
-                );
+            y += tierHeight * 0.42;
+        }
+    }
+
+    private buildBroadleaf(s: number, lateral: number, base: number, height: number): void {
+        const trunkHeight = height * 0.52;
+        this.place(
+            this.materials.treeTrunk,
+            s,
+            lateral,
+            base + trunkHeight * 0.5,
+            0.55 + this.random() * 0.35,
+            trunkHeight / 5,
+            0.55 + this.random() * 0.35,
+            this.random() * Math.PI * 2,
+            (this.random() - 0.5) * 0.16,
+        );
+        const canopyHeight = height * 0.95;
+        const width = 0.85 + height * 0.075 + this.random() * 0.35;
+        const canopyBase = base + trunkHeight * 0.6 + canopyHeight * 0.48;
+        this.place(
+            this.materials.treeCanopy,
+            s,
+            lateral,
+            canopyBase,
+            width,
+            canopyHeight / 5.5,
+            width,
+            this.random() * Math.PI * 2,
+        );
+        const lobes = 1 + Math.floor(this.random() * 2);
+        for (let lobe = 0; lobe < lobes; lobe += 1) {
+            const angle = this.random() * Math.PI * 2;
+            const reach = width * (0.75 + this.random() * 0.55);
+            const lobeWidth = width * (0.5 + this.random() * 0.3);
+            this.place(
+                this.materials.treeCanopy,
+                s + Math.cos(angle) * reach,
+                lateral + Math.sin(angle) * reach,
+                canopyBase - canopyHeight * (0.08 + this.random() * 0.1),
+                lobeWidth,
+                (canopyHeight * (0.62 + this.random() * 0.22)) / 5.5,
+                lobeWidth,
+                this.random() * Math.PI * 2,
+            );
+        }
+    }
+
+    private addUndergrowth(count: number): void {
+        const sources = [
+            this.materials.coneSource("grass-tuft", this.materials.grassTuft, 5),
+            this.materials.coneSource("pine", this.materials.pine, 7),
+            this.materials.rock,
+        ];
+        for (let i = 0; i < count; i += 1) {
+            const s = this.startS + this.random() * this.lengthM;
+            const side = this.random() < 0.5 ? -1 : 1;
+            const road = this.world.sample(s);
+            const lateral = side * (road.halfWidthM + 3.2 + this.random() * 28);
+            const base = this.world.sampleAt(s, lateral).heightM;
+            const bush = i % 4 !== 3;
+            if (bush) {
+                const pieces = 1 + Math.floor(this.random() * 3);
+                for (let piece = 0; piece < pieces; piece += 1) {
+                    const scale = 0.7 + this.random() * 1.1;
+                    const source = this.random() < 0.65 ? sources[0]! : sources[1]!;
+                    this.place(
+                        source,
+                        s + (this.random() - 0.5) * 1.4,
+                        lateral + (this.random() - 0.5) * 1.4,
+                        base + scale * 0.42,
+                        scale * 1.25,
+                        scale * (0.8 + this.random() * 0.4),
+                        scale * 1.25,
+                        this.random() * Math.PI * 2,
+                    );
+                }
             } else {
-                const canopyHeight = height * 0.85;
                 this.place(
-                    this.materials.treeCanopy,
+                    this.materials.rock,
                     s,
                     lateral,
-                    base + trunkHeight * 0.55 + canopyHeight * 0.5,
-                    0.8 + this.random() * 0.6,
-                    canopyHeight / 5.5,
-                    0.8 + this.random() * 0.6,
+                    base + 0.12,
+                    0.5 + this.random() * 0.5,
+                    0.3 + this.random() * 0.3,
+                    0.5 + this.random() * 0.6,
                     this.random() * Math.PI * 2,
                 );
             }
+        }
+    }
+
+    private addFallenLogs(count: number): void {
+        const source = this.materials.cylinderSource("fallen-log", this.materials.trunkMaterial, 7);
+        for (let i = 0; i < count; i += 1) {
+            const s = this.startS + this.random() * this.lengthM;
+            if (!this.isTheme(s, "forest", "alpine", "mountain", "summit")) continue;
+            const side = this.random() < 0.5 ? -1 : 1;
+            const road = this.world.sample(s);
+            const lateral = side * (road.halfWidthM + 4.5 + this.random() * 16);
+            const base = this.world.sampleAt(s, lateral).heightM;
+            const length = 4 + this.random() * 4;
+            this.place(
+                source,
+                s,
+                lateral,
+                base + 0.24,
+                0.5 + this.random() * 0.3,
+                length,
+                0.5 + this.random() * 0.3,
+                this.random() * Math.PI,
+                Math.PI / 2,
+            );
         }
     }
 
@@ -1708,12 +2516,36 @@ export class ThemeBuilder {
                 this.materials.rock,
                 s,
                 lateral,
-                base + scale * 0.4,
-                scale,
-                scale * 0.7,
+                base + scale * 0.32,
+                scale * (1.1 + this.random() * 0.6),
+                scale * (0.55 + this.random() * 0.4),
                 scale,
                 this.random() * Math.PI * 2,
             );
+            if (this.random() < 0.4) {
+                this.place(
+                    this.materials.rock,
+                    s + 1.5 + this.random() * 2,
+                    lateral + side * (1 + this.random() * 2),
+                    base + scale * 0.18,
+                    scale * 0.65,
+                    scale * 0.45,
+                    scale * 0.7,
+                    this.random() * Math.PI * 2,
+                );
+            }
+            if (this.random() < 0.25) {
+                this.place(
+                    this.materials.cylinderSource("cliff-column", this.materials.rockMaterial, 7),
+                    s + 2 + this.random() * 2,
+                    lateral + side * (2 + this.random() * 3),
+                    base + scale * 0.7,
+                    scale * 0.9,
+                    scale * 2.2,
+                    scale * 0.8,
+                    this.random() * Math.PI * 2,
+                );
+            }
         }
     }
 
@@ -1744,12 +2576,22 @@ export class ThemeBuilder {
     }
 
     private addWater(laterals: number[], level: number): void {
+        this.addWaterBand(laterals, level, this.materials.water, 1 / 20, "water");
+    }
+
+    private addWaterBand(
+        laterals: number[],
+        level: number,
+        material: PBRMaterial,
+        uvScale: number,
+        name: string,
+    ): void {
         const rows: Vec3[][] = [];
         for (let s = this.startS; s <= this.startS + this.lengthM + 0.001; s += 20) {
             const road = this.world.sample(s);
             rows.push(laterals.map((lateral) => this.point(road, lateral, level)));
         }
-        this.surface("water", rows, this.materials.water, 1 / 20);
+        this.surface(name, rows, material, uvScale);
     }
 
     private footprint(
