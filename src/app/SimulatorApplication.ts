@@ -10,6 +10,7 @@ import { RoadContactProvider } from "../simulation/road/RoadContactProvider";
 import { WorldGenerator } from "../simulation/world/WorldGenerator";
 import { SimulationClock } from "../simulation/core/SimulationClock";
 import { VehicleRenderer } from "../presentation/VehicleRenderer";
+import type { RenderEngineBundle } from "../presentation/EngineFactory";
 import { InputService } from "../input/InputService";
 import { DrivingInstructor } from "../instructor/DrivingInstructor";
 import { ScenarioManager } from "../scenarios/ScenarioManager";
@@ -64,7 +65,7 @@ export class SimulatorApplication {
     private touchSteerRight = false;
     private touchHandbrake = false;
 
-    constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
+    constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement, engineBundle: RenderEngineBundle) {
         this.canvas = canvas;
         this.settingsRepository = new SettingsRepository();
         const settings = this.settingsRepository.current;
@@ -94,7 +95,14 @@ export class SimulatorApplication {
             onMessage: (message) => this.ui.showToast(message, "info"),
         });
         this.input.setClutchZone(this.config.clutch.bitePoint, this.config.clutch.engagementWidth);
-        this.renderer = new VehicleRenderer(canvas, this.config, this.road, settings, this.world);
+        this.renderer = new VehicleRenderer(
+            canvas,
+            this.config,
+            this.road,
+            settings,
+            this.world,
+            engineBundle,
+        );
         (
             this.renderer as VehicleRenderer & {
                 setCarModel?: (modelId: string, paintColor?: string) => void;
@@ -185,6 +193,7 @@ export class SimulatorApplication {
                     telemetryOpen: this.ui.telemetryOpen,
                     replaying: this.replay !== null,
                     worldMode: this.renderer.activeWorldMode,
+                    renderBackend: this.renderer.renderBackend,
                     roadDistance: this.renderer.worldStreamer?.distanceAlongRoad ?? 0,
                     activeChunks: this.renderer.activeChunks,
                     fps: this.renderer.getFps(),

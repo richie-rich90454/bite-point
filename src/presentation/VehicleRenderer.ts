@@ -1,6 +1,7 @@
 import "@babylonjs/loaders/glTF/glTFFileLoader";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader";
 import {
+    AbstractEngine,
     AbstractMesh,
     Color3,
     Color4,
@@ -13,7 +14,6 @@ import {
     DefaultRenderingPipeline,
     DirectionalLight,
     DynamicTexture,
-    Engine,
     ImportMeshAsync,
     MotionBlurPostProcess,
     Mesh,
@@ -28,6 +28,7 @@ import {
     Vector3,
     VertexData,
 } from "./babylon";
+import type { RenderBackend, RenderEngineBundle } from "./EngineFactory";
 import { ColorCurves } from "@babylonjs/core/Materials/colorCurves";
 import type { VehicleConfig } from "../simulation/config/VehicleConfig";
 import type { VehicleRenderState } from "../simulation/vehicle/VehicleTypes";
@@ -47,7 +48,7 @@ interface WheelVisual {
 }
 
 export class VehicleRenderer {
-    readonly engine: Engine;
+    readonly engine: AbstractEngine;
     readonly scene: Scene;
     readonly environment: EnvironmentBuilder;
     readonly cockpit: CockpitController;
@@ -104,15 +105,18 @@ export class VehicleRenderer {
     private disposed = false;
     private readonly resizeHandler: () => void;
     private lastCameraMode: CameraMode = "cockpit";
+    readonly renderBackend: RenderBackend;
 
     constructor(
         private readonly canvas: HTMLCanvasElement,
         private config: VehicleConfig,
         road: RoadContactProvider,
         settings: UserSettings,
-        world?: WorldGenerator,
+        world: WorldGenerator | undefined,
+        engineBundle: RenderEngineBundle,
     ) {
         this.lastSettings = settings;
+        this.renderBackend = engineBundle.backend;
         const topGear = config.gearRatios[config.gearRatios.length - 1] ?? 1;
         const wheelCircumference = 2 * Math.PI * config.wheelRadiusM;
         const redlineSpeedKph =
@@ -124,12 +128,7 @@ export class VehicleRenderer {
             Math.min(1500, Math.ceil((redlineSpeedKph * 1.15) / 20) * 20),
         );
         this.tachMaxRpm = Math.ceil((config.engine.redlineRpm * 1.15) / 1000) * 1000;
-        this.engine = new Engine(
-            canvas,
-            true,
-            { preserveDrawingBuffer: false, stencil: true, adaptToDeviceRatio: true },
-            true,
-        );
+        this.engine = engineBundle.engine;
         this.scene = new Scene(this.engine);
         this.scene.clearColor = Color4.FromHexString("#b6c9d6ff");
         this.scene.ambientColor = new Color3(0.26, 0.28, 0.31);
