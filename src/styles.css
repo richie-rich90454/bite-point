@@ -786,7 +786,12 @@ button {
 .start-overlay {
     background:
         radial-gradient(80% 75% at 30% 40%, rgba(8, 10, 12, 0.1) 0%, rgba(8, 10, 12, 0.58) 68%),
-        linear-gradient(90deg, rgba(8, 10, 12, 0.68) 0%, rgba(8, 10, 12, 0.38) 55%, rgba(8, 10, 12, 0.18) 100%);
+        linear-gradient(
+            90deg,
+            rgba(8, 10, 12, 0.68) 0%,
+            rgba(8, 10, 12, 0.38) 55%,
+            rgba(8, 10, 12, 0.18) 100%
+        );
     backdrop-filter: blur(1px);
 }
 
@@ -1952,8 +1957,7 @@ button {
     width: 236px;
     padding: 14px 16px 15px;
     background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 40%),
-        rgba(15, 17, 20, 0.86);
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 40%), rgba(15, 17, 20, 0.86);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);

@@ -321,8 +321,14 @@ export class DashboardPresenter {
     private drawGear(state: VehicleRenderState, x: number, y: number, grabbed: boolean): void {
         const context = this.context;
         const boxFill = context.createLinearGradient(0, y - 40, 0, y + 30);
-        boxFill.addColorStop(0, grabbed ? "rgba(212, 162, 79, 0.16)" : "rgba(255, 255, 255, 0.045)");
-        boxFill.addColorStop(1, grabbed ? "rgba(212, 162, 79, 0.05)" : "rgba(255, 255, 255, 0.015)");
+        boxFill.addColorStop(
+            0,
+            grabbed ? "rgba(212, 162, 79, 0.16)" : "rgba(255, 255, 255, 0.045)",
+        );
+        boxFill.addColorStop(
+            1,
+            grabbed ? "rgba(212, 162, 79, 0.05)" : "rgba(255, 255, 255, 0.015)",
+        );
         roundedRect(context, x - 28, y - 40, 56, 72, 5);
         context.fillStyle = boxFill;
         context.fill();
