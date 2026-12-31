@@ -5,17 +5,15 @@ import type { UserSettings } from "../settings/SettingsRepository";
 import type { RenderBackend } from "./EngineFactory";
 
 // Post effects are kept intentionally small: the full-screen SSAO2/SSR pipelines
-// produced black frames on some WebGL2 drivers, and WebGPU's 16 inter-stage
-// variable limit breaks the multi-pass bloom/sharpen stack (validation errors).
+// produced black frames on some WebGL2 drivers.
 export class RenderEffects {
-    pipeline: DefaultRenderingPipeline | null = null;
+    readonly pipeline: DefaultRenderingPipeline;
 
     constructor(
         scene: Scene,
         camera: Camera,
         private readonly backend: RenderBackend,
     ) {
-        if (backend === "webgpu") return;
         this.pipeline = new DefaultRenderingPipeline("post-pipeline", true, scene, [camera]);
         this.pipeline.fxaaEnabled = true;
         this.pipeline.bloomEnabled = true;
@@ -36,7 +34,6 @@ export class RenderEffects {
 
     apply(settings: UserSettings, adaptiveLevel: number): void {
         const pipeline = this.pipeline;
-        if (!pipeline) return;
         const enabled = settings.quality !== "low" && adaptiveLevel < 2;
         const high = settings.quality === "high" && adaptiveLevel === 0;
         pipeline.bloomEnabled = settings.bloom && enabled;
@@ -51,7 +48,6 @@ export class RenderEffects {
     }
 
     dispose(): void {
-        this.pipeline?.dispose();
-        this.pipeline = null;
+        this.pipeline.dispose();
     }
 }
