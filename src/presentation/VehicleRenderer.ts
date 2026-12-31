@@ -394,8 +394,20 @@ export class VehicleRenderer {
     }
 
     private resetTraffic(seed: number): void {
-        this.trafficSystem = new CityTrafficSystem({ seed });
-        this.pedestrianSystem = new PedestrianSystem({ seed: seed ^ 0x5f3759df });
+        const low = this.lastSettings.quality === "low";
+        const medium = this.lastSettings.quality === "medium";
+        this.trafficSystem = new CityTrafficSystem({
+            seed,
+            maxVehicles: low ? 12 : medium ? 20 : 30,
+            spawnRadius: low ? 130 : medium ? 160 : 190,
+            despawnRadius: low ? 170 : medium ? 200 : 240,
+        });
+        this.pedestrianSystem = new PedestrianSystem({
+            seed: seed ^ 0x5f3759df,
+            maxPedestrians: low ? 14 : 40,
+            spawnRadius: low ? 80 : 115,
+            despawnRadius: low ? 110 : 160,
+        });
     }
 
     setDrawDistance(distanceM: number): void {
