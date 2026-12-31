@@ -42,6 +42,9 @@ import { getAtmospherePreset } from "./world/MapAtmosphere";
 import { EnvironmentBuilder } from "./EnvironmentBuilder";
 import { WorldStreamer } from "./WorldStreamer";
 import { CityStreamer } from "./world/CityStreamer";
+import { CityTrafficSystem } from "../traffic/CityTrafficSystem";
+import { PedestrianSystem } from "../traffic/PedestrianSystem";
+import { TrafficRenderer } from "./world/TrafficRenderer";
 
 interface WheelVisual {
     root: TransformNode;
@@ -56,6 +59,9 @@ export class VehicleRenderer {
     readonly cockpit: CockpitController;
     readonly worldStreamer: WorldStreamer | null;
     readonly cityStreamer: CityStreamer;
+    private trafficSystem: CityTrafficSystem | null = null;
+    private pedestrianSystem: PedestrianSystem | null = null;
+    private trafficRenderer: TrafficRenderer | null = null;
     private worldMode: "legacy" | "endless" | "city" = "legacy";
     private drawDistanceM = 1400;
     private speedoMaxKph: number;
@@ -158,6 +164,8 @@ export class VehicleRenderer {
             this.environment.shadows,
             this.worldStreamer?.sharedMaterials,
         );
+        this.trafficRenderer = new TrafficRenderer(this.scene);
+        this.resetTraffic(1101);
         this.setWorldMode("legacy");
         this.carRoot = new TransformNode("car-root", this.scene);
         this.exteriorCabin = new TransformNode("exterior-cabin", this.scene);
@@ -373,6 +381,7 @@ export class VehicleRenderer {
         this.environment.setLegacyMode(mode === "legacy");
         this.worldStreamer?.setEnabled(mode === "endless");
         this.cityStreamer?.setEnabled(mode === "city");
+        this.trafficRenderer?.setEnabled(mode === "city");
         if (mode === "legacy") {
             this.scene.fogColor.set(0.72, 0.8, 0.86);
             this.scene.fogDensity = 0.00085;
@@ -381,6 +390,12 @@ export class VehicleRenderer {
 
     setCitySeed(seed: number): void {
         this.cityStreamer?.setSeed(seed);
+        this.resetTraffic(seed);
+    }
+
+    private resetTraffic(seed: number): void {
+        this.trafficSystem = new CityTrafficSystem({ seed });
+        this.pedestrianSystem = new PedestrianSystem({ seed: seed ^ 0x5f3759df });
     }
 
     setDrawDistance(distanceM: number): void {
@@ -512,6 +527,11 @@ export class VehicleRenderer {
         this.carRoot.computeWorldMatrix(true);
         if (this.worldMode === "city") {
             this.cityStreamer.update(pose.x, pose.y, Math.min(this.drawDistanceM, 640));
+            const playerPose = { x: pose.x, y: pose.y };
+            const trafficDt = Math.min(Math.max(dt, 0), 0.1);
+            const vehicles = this.trafficSystem?.update(trafficDt, playerPose) ?? [];
+            const pedestrians = this.pedestrianSystem?.update(trafficDt, playerPose) ?? [];
+            this.trafficRenderer?.update(vehicles, pedestrians, playerPose, trafficDt);
         } else {
             this.worldStreamer?.update(
                 { x: pose.x, y: pose.y },
@@ -573,6 +593,7 @@ export class VehicleRenderer {
         window.removeEventListener("resize", this.resizeHandler);
         this.worldStreamer?.dispose();
         this.cityStreamer?.dispose();
+        this.trafficRenderer?.dispose();
         this.effects?.dispose();
         this.effects = null;
         this.cockpit.dispose();
