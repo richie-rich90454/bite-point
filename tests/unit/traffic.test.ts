@@ -181,16 +181,10 @@ describe("city traffic system", () => {
         let redStops = 0;
         let stoppedSamples = 0;
         let lastRedStopTime = -1;
-        let samples = 0;
-        let speedSum = 0;
-        let stoppedAll = 0;
         const system = new CityTrafficSystem({ seed: 31337 });
         for (let i = 0; i < 90 * 60; i += 1) {
             const states = system.update(DT, PLAYER);
             for (const v of states) {
-                samples += 1;
-                speedSum += v.speed;
-                if (v.speed <= 0.01) stoppedAll += 1;
                 if (v.speed > 0.01) continue;
                 stoppedSamples += 1;
                 const nx = Math.round(v.x / CITY_BLOCK_M) * CITY_BLOCK_M;
@@ -211,11 +205,6 @@ describe("city traffic system", () => {
                 }
             }
         }
-        expect({
-            avgSpeed: speedSum / samples,
-            stoppedFraction: stoppedAll / samples,
-            redStops,
-        }).toEqual({});
         expect(stoppedSamples).toBeGreaterThan(0);
         expect(redStops).toBeGreaterThan(20);
         expect(lastRedStopTime).toBeGreaterThan(0);

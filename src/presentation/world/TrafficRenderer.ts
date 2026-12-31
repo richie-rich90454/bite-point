@@ -39,7 +39,7 @@ interface VehicleRig {
     kind: TrafficVehicleKind;
     color: string;
     root: TransformNode;
-    body: Mesh;
+    painted: Mesh[];
     brake: Mesh;
     braking: boolean;
 }
@@ -172,7 +172,8 @@ export class TrafficRenderer {
                 this.buildVehicleRig(state.kind, state.color);
             if (rig.color !== state.color) {
                 rig.color = state.color;
-                rig.body.material = this.paint(state.color);
+                const paint = this.paint(state.color);
+                for (const mesh of rig.painted) mesh.material = paint;
             }
             this.vehicleRigs.set(state.id, rig);
         }
@@ -199,7 +200,13 @@ export class TrafficRenderer {
             rig = undefined;
         }
         if (!rig) {
-            rig = this.freePeds.pop() ?? this.buildPedRig(state.kind, state.id);
+            const pooled = this.freePeds.pop();
+            if (pooled) {
+                rig = pooled;
+                rig.body.material = this.shirt(state.id);
+            } else {
+                rig = this.buildPedRig(state.kind, state.id);
+            }
             rig.kind = state.kind;
             rig.root.scaling.y = PED_HEIGHT[state.kind] / PED_BASE_HEIGHT_M;
             this.pedRigs.set(state.id, rig);
@@ -351,42 +358,49 @@ export class TrafficRenderer {
             lightY = 0.64;
         }
 
-        const body = this.box(
-            `${prefix}-body`,
-            width,
-            bodyHeight,
-            bodyLength,
-            0,
-            bodyBottom + bodyHeight / 2,
-            0,
-            paint,
-            root,
+        const painted: Mesh[] = [];
+        painted.push(
+            this.box(
+                `${prefix}-body`,
+                width,
+                bodyHeight,
+                bodyLength,
+                0,
+                bodyBottom + bodyHeight / 2,
+                0,
+                paint,
+                root,
+            ),
         );
         const cabinTop = bodyBottom + bodyHeight;
         if (kind === "truck") {
             // Cargo box behind the cab.
             const cargoHeight = 2.3;
-            this.box(
-                `${prefix}-cargo`,
-                width,
-                cargoHeight,
-                length - cabinLength - 0.4,
-                0,
-                bodyBottom + 0.1 + cargoHeight / 2,
-                -(cabinLength + 0.4) / 2,
-                paint,
-                root,
+            painted.push(
+                this.box(
+                    `${prefix}-cargo`,
+                    width,
+                    cargoHeight,
+                    length - cabinLength - 0.4,
+                    0,
+                    bodyBottom + 0.1 + cargoHeight / 2,
+                    -(cabinLength + 0.4) / 2,
+                    paint,
+                    root,
+                ),
             );
-            this.box(
-                `${prefix}-cab`,
-                cabinWidth,
-                cabinHeight,
-                cabinLength,
-                0,
-                bodyBottom + 0.1 + cabinHeight / 2,
-                cabinZ,
-                paint,
-                root,
+            painted.push(
+                this.box(
+                    `${prefix}-cab`,
+                    cabinWidth,
+                    cabinHeight,
+                    cabinLength,
+                    0,
+                    bodyBottom + 0.1 + cabinHeight / 2,
+                    cabinZ,
+                    paint,
+                    root,
+                ),
             );
         } else {
             this.box(
@@ -437,7 +451,7 @@ export class TrafficRenderer {
             this.wheel(`${prefix}-wheel`, wheelRadius, x, wheelRadius, z, root);
         }
 
-        return { kind, color, root, body, brake, braking: false };
+        return { kind, color, root, painted, brake, braking: false };
     }
 
     private buildPedRig(kind: PedestrianKind, id: number): PedRig {
