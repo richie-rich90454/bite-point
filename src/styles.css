@@ -1936,10 +1936,11 @@ button {
 }
 
 .exterior-instruments {
-    display: none;
+    display: block;
     position: absolute;
     right: 14px;
-    bottom: 64px;
+    top: 14px;
+    bottom: auto;
     width: 236px;
     padding: 14px 16px 15px;
     background:
@@ -2026,7 +2027,8 @@ button {
 @media (max-width: 900px) {
     .exterior-instruments {
         right: 14px;
-        bottom: 64px;
+        top: 14px;
+        bottom: auto;
         width: 204px;
         padding: 12px;
     }
