@@ -559,6 +559,7 @@ export class SimulatorApplication {
         this.renderer.setCitySeed(map.seed);
         this.renderer.setWorldMode(grid ? "city" : endless ? "endless" : "legacy");
         this.renderer.applyMapAtmosphere(map.id);
+        this.renderer.applySettings(this.settingsRepository.current);
         this.settingsRepository.save({ selectedMapId: map.id });
         this.ui.updateSettings(this.settingsRepository.current);
         this.ui.showToast(`${map.name} selected.`, "success");

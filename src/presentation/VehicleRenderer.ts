@@ -107,6 +107,7 @@ export class VehicleRenderer {
     private disposed = false;
     private readonly resizeHandler: () => void;
     private lastCameraMode: CameraMode = "cockpit";
+    private wetSurface = false;
     readonly renderBackend: RenderBackend;
 
     constructor(
@@ -239,6 +240,18 @@ export class VehicleRenderer {
         if (skyMaterial?.reflectionTexture) {
             skyMaterial.reflectionTexture.level = preset.skyLevel;
         }
+        this.wetSurface = mapId === "city-center" || mapId === "bridge-crossing";
+        this.tuneRoadSurface(this.wetSurface);
+    }
+
+    private tuneRoadSurface(wet: boolean): void {
+        for (const name of ["city-road-aligned", "endless-asphalt", "training-asphalt"]) {
+            const material = this.scene.getMaterialByName(name);
+            if (!(material instanceof PBRMaterial)) continue;
+            material.roughness = wet ? 0.48 : 0.94;
+            material.metallic = wet ? 0.14 : 0.03;
+            material.environmentIntensity = wet ? 1.35 : 1.0;
+        }
     }
 
     applySettings(settings: UserSettings): void {
@@ -250,6 +263,7 @@ export class VehicleRenderer {
         );
         this.scene.shadowsEnabled = settings.shadows && this.adaptiveLevel < 2;
         this.effects?.apply(settings, this.adaptiveLevel);
+        this.tuneRoadSurface(this.wetSurface);
         this.applyMotionBlur(
             settings.motionBlur && settings.quality !== "low" && this.adaptiveLevel < 2,
         );
