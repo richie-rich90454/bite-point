@@ -218,6 +218,8 @@ export class SimulatorApplication {
                     replaying: this.replay !== null,
                     worldMode: this.renderer.activeWorldMode,
                     renderBackend: this.renderer.renderBackend,
+                    handlingMode: this.simulation.handlingMode,
+                    musicKey: this.audio.currentMusicKey,
                     roadDistance: this.renderer.worldStreamer?.distanceAlongRoad ?? 0,
                     activeChunks: this.renderer.activeChunks,
                     fps: this.renderer.getFps(),
