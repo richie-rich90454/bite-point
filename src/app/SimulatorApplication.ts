@@ -126,6 +126,12 @@ export class SimulatorApplication {
         ).setCarModel?.(this.selectedCar.modelId, this.selectedCar.paintColor);
         this.audio = new AudioDirector(settings.audioEnabled, settings.masterVolume);
         this.audio.setSoundSet(this.selectedCar.engineType);
+        this.audio.setMusicContext({ mapId: this.selectedMap.id });
+        uiRoot.addEventListener("click", (event) => {
+            const target = event.target as HTMLElement | null;
+            const button = target?.closest("button");
+            if (button && !button.matches("[data-touch]")) this.audio.playUi("click");
+        });
 
         const callbacks: AppUICallbacks = {
             onStart: (scenarioId) => this.startScenario(scenarioId),
@@ -576,6 +582,7 @@ export class SimulatorApplication {
         this.renderer.setCitySeed(map.seed);
         this.renderer.setWorldMode(grid ? "city" : endless ? "endless" : "legacy");
         this.renderer.applyMapAtmosphere(map.id);
+        this.audio.setMusicContext({ mapId: map.id });
         this.road.setSurfaceOverride(MAP_SURFACES[map.id] ?? "dry-asphalt");
         this.renderer.applySettings(this.settingsRepository.current);
         this.settingsRepository.save({ selectedMapId: map.id });
@@ -754,8 +761,7 @@ export class SimulatorApplication {
 
     private handleSimEvents(events: SimEvent[]): void {
         for (const event of events) {
-            if (event.type === "gear-engaged") this.audio.playGearClunk(this.simulation.gear);
-            else if (event.type === "stall") this.audio.playStall();
+            this.audio.handleSimEvent(event, { gear: this.simulation.gear, quality: 1 });
         }
     }
 

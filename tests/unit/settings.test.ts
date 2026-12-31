@@ -35,4 +35,19 @@ describe("car and map selection settings", () => {
         expect(settings.selectedCarId).toBe(DEFAULT_SETTINGS.selectedCarId);
         expect(settings.selectedMapId).toBe(DEFAULT_SETTINGS.selectedMapId);
     });
+
+    it("keeps valid handling modes and rejects unknown ones", () => {
+        expect(DEFAULT_SETTINGS.handlingMode).toBe("arcade");
+        expect(sanitizeSettings({ handlingMode: "simulation" }).handlingMode).toBe("simulation");
+        expect(sanitizeSettings({ handlingMode: "drifty" }).handlingMode).toBe("arcade");
+    });
+
+    it("defaults the traction assists on and keeps explicit toggles", () => {
+        const defaults = createDefaultSettings();
+        expect(defaults.absAssist).toBe(true);
+        expect(defaults.tractionControl).toBe(true);
+        const off = sanitizeSettings({ absAssist: false, tractionControl: false });
+        expect(off.absAssist).toBe(false);
+        expect(off.tractionControl).toBe(false);
+    });
 });
