@@ -195,9 +195,7 @@ export class VehicleRenderer {
         }
         this.leverArm = this.scene.getMeshByName("gear-lever-arm") as Mesh;
         this.leverKnob = this.scene.getMeshByName("gear-knob") as Mesh;
-        this.wiperPivot = this.carRoot
-            .getChildTransformNodes()
-            .find((node) => node.name === "wiper-pivot") as TransformNode;
+        this.wiperPivot = this.scene.getTransformNodeByName("wiper-pivot") as TransformNode;
 
         this.cockpit = new CockpitController(this.scene, this.carRoot, this.config);
         this.effects = new RenderEffects(this.scene, this.cockpit.camera, this.renderBackend);
@@ -677,26 +675,27 @@ export class VehicleRenderer {
 
     private createPaintMaterial(): PBRMaterial {
         const material = new PBRMaterial("paint", this.scene);
-        material.albedoColor = Color3.FromHexString("#39424a");
-        material.metallic = 0.82;
-        material.roughness = 0.24;
+        material.albedoColor = Color3.FromHexString("#2e373e");
+        material.metallic = 0.78;
+        material.roughness = 0.2;
         material.clearCoat.isEnabled = true;
         material.clearCoat.intensity = 1;
-        material.clearCoat.roughness = 0.06;
-        material.clearCoat.indexOfRefraction = 1.5;
-        material.environmentIntensity = 1.05;
+        material.clearCoat.roughness = 0.035;
+        material.clearCoat.indexOfRefraction = 1.52;
+        material.environmentIntensity = 1.2;
         material.backFaceCulling = false;
         return material;
     }
 
     private createGlassMaterial(): PBRMaterial {
         const material = new PBRMaterial("glass", this.scene);
-        material.albedoColor = new Color3(0.012, 0.018, 0.022);
-        material.metallic = 0.25;
-        material.roughness = 0.045;
-        material.alpha = 0.52;
+        material.albedoColor = new Color3(0.009, 0.014, 0.018);
+        material.metallic = 0.12;
+        material.roughness = 0.03;
+        material.alpha = 0.42;
+        material.indexOfRefraction = 1.5;
         material.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
-        material.environmentIntensity = 1.25;
+        material.environmentIntensity = 1.55;
         material.backFaceCulling = false;
         return material;
     }
@@ -716,7 +715,10 @@ export class VehicleRenderer {
         const interior = this.material("interior", "#171a1c", 0.04, 0.72);
         const carpet = this.material("carpet", "#0f1113", 0, 0.95);
         const seatMaterial = this.material("seat", "#22262a", 0.02, 0.8);
-        const rim = this.material("rim", "#aab0b5", 0.9, 0.2);
+        const rim = this.material("rim", "#aab0b5", 0.92, 0.18);
+        rim.clearCoat.isEnabled = true;
+        rim.clearCoat.intensity = 0.6;
+        rim.clearCoat.roughness = 0.06;
         // PBR albedo is linear: scale the authored sRGB hexes down to real interior values.
         trim.albedoColor.scaleInPlace(0.24);
         interior.albedoColor.scaleInPlace(0.4);
@@ -728,8 +730,8 @@ export class VehicleRenderer {
         interior.environmentIntensity = 0.35;
         carpet.environmentIntensity = 0.3;
         seatMaterial.environmentIntensity = 0.45;
-        chrome.environmentIntensity = 1.2;
-        rim.environmentIntensity = 1.2;
+        chrome.environmentIntensity = 1.25;
+        rim.environmentIntensity = 1.25;
         rubber.environmentIntensity = 0.4;
         for (const material of [trim, chrome, interior, carpet, seatMaterial, rim, rubber]) {
             material.maxSimultaneousLights = 8;
@@ -764,9 +766,20 @@ export class VehicleRenderer {
         };
 
         const familyFace = this.material("family-face", "#0d0f11", 0.15, 0.55);
-        const headlamp = this.material("headlamp-housing", "#11161b", 0.55, 0.26);
-        const redLens = this.material("red-lens", "#5b0708", 0.2, 0.2);
-        const amberLens = this.material("amber-lens", "#8a3a05", 0.2, 0.25);
+        const headlamp = this.material("headlamp-housing", "#11161b", 0.55, 0.2);
+        headlamp.clearCoat.isEnabled = true;
+        headlamp.clearCoat.intensity = 0.8;
+        headlamp.clearCoat.roughness = 0.04;
+        const redLens = this.material("red-lens", "#5b0708", 0.2, 0.16);
+        redLens.clearCoat.isEnabled = true;
+        redLens.clearCoat.intensity = 0.9;
+        redLens.clearCoat.roughness = 0.04;
+        redLens.emissiveColor = new Color3(0.05, 0.004, 0.004);
+        const amberLens = this.material("amber-lens", "#8a3a05", 0.2, 0.22);
+        amberLens.clearCoat.isEnabled = true;
+        amberLens.clearCoat.intensity = 0.8;
+        amberLens.clearCoat.roughness = 0.05;
+        amberLens.emissiveColor = new Color3(0.03, 0.012, 0.002);
         const highChrome = this.material("high-chrome", "#d6d9da", 1, 0.12);
         const lowChrome = this.material("low-chrome", "#8d9397", 0.9, 0.28);
 
@@ -1288,6 +1301,18 @@ export class VehicleRenderer {
                 this.carRoot,
                 false,
             );
+            addBox(
+                `headlamp-lens-${side}`,
+                0.5,
+                0.185,
+                0.014,
+                side * 0.55,
+                0.9,
+                frontAxle + 1.188,
+                this.glassMaterial,
+                this.carRoot,
+                false,
+            );
             const projector = CreateCylinder(
                 `projector-${side}`,
                 { diameter: 0.105, height: 0.035, tessellation: 20 },
@@ -1329,8 +1354,20 @@ export class VehicleRenderer {
                 0.01,
                 side * 0.55,
                 0.98,
-                -2.195,
+                -2.198,
                 this.brakeLightMaterial,
+                this.carRoot,
+                false,
+            );
+            addBox(
+                `taillight-lens-${side}`,
+                0.51,
+                0.2,
+                0.012,
+                side * 0.55,
+                0.92,
+                -2.192,
+                this.glassMaterial,
                 this.carRoot,
                 false,
             );
@@ -1533,16 +1570,32 @@ export class VehicleRenderer {
             caliper.material = redLens;
             caliper.parent = wheelRoot;
             caliper.isPickable = false;
+            const side = left ? -1 : 1;
+            const axle = front ? frontAxle : rearAxle;
             const arch = CreateTorus(
                 `wheel-arch-${index}`,
-                { diameter: wheelRadius * 2.25, thickness: 0.035, tessellation: 28 },
+                { diameter: wheelRadius * 2.28, thickness: 0.042, tessellation: 32 },
                 this.scene,
             );
             arch.rotation.z = Math.PI / 2;
-            arch.position.set(left ? -0.1 : 0.1, 0, 0);
+            arch.position.set(side * (halfWidth + 0.062), wheelRadius, axle);
             arch.material = familyFace;
-            arch.parent = wheelRoot;
+            arch.parent = this.carRoot;
             arch.isPickable = false;
+            const liner = CreateCylinder(
+                `wheel-well-${index}`,
+                {
+                    diameter: wheelRadius * 2.12,
+                    height: wheelWidth + 0.04,
+                    tessellation: 28,
+                },
+                this.scene,
+            );
+            liner.rotation.z = Math.PI / 2;
+            liner.position.set(side * (halfWidth + 0.085 - 0.14), wheelRadius, axle);
+            liner.material = carpet;
+            liner.parent = this.carRoot;
+            liner.isPickable = false;
             this.wheels.push({ root: wheelRoot, spin, angle: 0 });
         }
 
@@ -1918,28 +1971,53 @@ export class VehicleRenderer {
         carpet: PBRMaterial,
         chrome: PBRMaterial,
     ): void {
-        const leather = this.material("cockpit-leather", "#2a2523", 0.04, 0.5);
-        leather.clearCoat.isEnabled = true;
-        leather.clearCoat.intensity = 0.35;
-        leather.clearCoat.roughness = 0.38;
-        leather.albedoColor.scaleInPlace(0.55);
-        leather.emissiveColor = new Color3(0.014, 0.011, 0.009);
-        const softTrim = this.material("cockpit-soft-trim", "#33373b", 0.06, 0.62);
-        softTrim.albedoColor.scaleInPlace(0.6);
-        softTrim.emissiveColor = new Color3(0.012, 0.013, 0.015);
-        const headliner = this.material("cockpit-headliner", "#2f3337", 0.02, 0.88);
-        headliner.albedoColor.scaleInPlace(0.62);
-        headliner.emissiveColor = new Color3(0.02, 0.021, 0.024);
-        const brushedMetal = this.material("cockpit-brushed-metal", "#8b9197", 1, 0.32);
-        const rubber = this.material("cockpit-rubber", "#141619", 0.02, 0.8);
-        brushedMetal.albedoColor.scaleInPlace(0.8);
-        rubber.albedoColor.scaleInPlace(0.2);
-        leather.environmentIntensity = 0.35;
-        softTrim.environmentIntensity = 0.4;
-        headliner.environmentIntensity = 0.5;
-        brushedMetal.environmentIntensity = 1.05;
-        rubber.environmentIntensity = 0.3;
+        for (const material of [trim, interior, seatMaterial, carpet, chrome]) {
+            material.maxSimultaneousLights = 8;
+        }
 
+        const pbr = (
+            name: string,
+            hex: string,
+            metallic: number,
+            roughness: number,
+            albedoScale = 0.36,
+        ): PBRMaterial => {
+            const material = new PBRMaterial(name, this.scene);
+            const color = Color3.FromHexString(hex);
+            color.scaleInPlace(albedoScale);
+            material.albedoColor = color;
+            material.metallic = metallic;
+            material.roughness = roughness;
+            material.maxSimultaneousLights = 8;
+            return material;
+        };
+
+        const leather = pbr("cockpit-leather", "#16181b", 0, 0.8, 0.42);
+        leather.environmentIntensity = 0.5;
+        leather.clearCoat.isEnabled = true;
+        leather.clearCoat.intensity = 0.12;
+        leather.clearCoat.roughness = 0.5;
+        const softTouch = pbr("cockpit-soft-touch", "#1d1f22", 0, 0.86, 0.4);
+        softTouch.environmentIntensity = 0.42;
+        const headliner = pbr("cockpit-headliner", "#181a1d", 0, 0.95, 0.36);
+        headliner.environmentIntensity = 0.3;
+        const satin = pbr("cockpit-satin-aluminium", "#b9bec4", 1, 0.25, 0.74);
+        satin.environmentIntensity = 1.15;
+        const piano = pbr("cockpit-piano-black", "#0a0b0d", 0.2, 0.08, 1);
+        piano.albedoColor = new Color3(0.013, 0.015, 0.018);
+        piano.environmentIntensity = 1.5;
+        piano.clearCoat.isEnabled = true;
+        piano.clearCoat.intensity = 0.9;
+        piano.clearCoat.roughness = 0.03;
+        const rubber = pbr("cockpit-rubber", "#101113", 0, 0.9, 0.32);
+        rubber.environmentIntensity = 0.25;
+        const wheelLeather = pbr("cockpit-wheel-leather", "#17191c", 0, 0.68, 0.36);
+        wheelLeather.environmentIntensity = 0.45;
+        wheelLeather.clearCoat.isEnabled = true;
+        wheelLeather.clearCoat.intensity = 0.08;
+        wheelLeather.clearCoat.roughness = 0.4;
+
+        // Fine-grain hide texture shared by leather, soft-touch and seats.
         const leatherGrain = new DynamicTexture(
             "cockpit-leather-grain",
             { width: 256, height: 256 },
@@ -1947,59 +2025,118 @@ export class VehicleRenderer {
             true,
         );
         const grainContext = leatherGrain.getContext() as unknown as CanvasRenderingContext2D;
-        grainContext.fillStyle = "#c8c8c8";
+        grainContext.fillStyle = "#d4d4d4";
         grainContext.fillRect(0, 0, 256, 256);
         let grainSeed = 7331;
-        for (let index = 0; index < 5200; index += 1) {
+        for (let index = 0; index < 7200; index += 1) {
             grainSeed = (grainSeed * 1664525 + 1013904223) >>> 0;
-            const shade = 170 + Math.floor((grainSeed / 4294967296) * 70);
-            grainContext.fillStyle = `rgba(${shade},${shade},${shade},0.28)`;
-            grainContext.fillRect((grainSeed >>> 8) % 256, (grainSeed >>> 16) % 256, 2, 1);
+            const shade = 150 + Math.floor((grainSeed / 4294967296) * 105);
+            grainContext.fillStyle = `rgba(${shade},${shade},${shade},0.35)`;
+            grainContext.fillRect((grainSeed >>> 8) % 256, (grainSeed >>> 16) % 256, 2, 2);
         }
-        grainContext.strokeStyle = "rgba(150,150,150,0.3)";
+        grainContext.strokeStyle = "rgba(128,128,128,0.14)";
         grainContext.lineWidth = 1;
-        for (let line = 0; line < 8; line += 1) {
+        for (let crease = 0; crease < 16; crease += 1) {
+            grainSeed = (grainSeed * 1664525 + 1013904223) >>> 0;
+            const x = (grainSeed >>> 8) % 256;
+            const y = (grainSeed >>> 16) % 256;
             grainContext.beginPath();
-            grainContext.moveTo(0, line * 32);
-            grainContext.lineTo(256, line * 32);
+            grainContext.moveTo(x, y);
+            grainContext.lineTo(x + 16, y + 5);
             grainContext.stroke();
         }
         leatherGrain.update(false);
-        leatherGrain.uScale = 4;
-        leatherGrain.vScale = 4;
+        leatherGrain.uScale = 5;
+        leatherGrain.vScale = 5;
         leatherGrain.wrapU = Texture.WRAP_ADDRESSMODE;
         leatherGrain.wrapV = Texture.WRAP_ADDRESSMODE;
-        leather.albedoTexture = leatherGrain;
-        softTrim.albedoTexture = leatherGrain;
-        seatMaterial.albedoTexture = leatherGrain;
-        const stitchMaterial = this.material("cockpit-stitch", "#b8a37d", 0, 0.9);
-        stitchMaterial.emissiveColor = new Color3(0.05, 0.042, 0.03);
-        const wheelLeather = this.material("cockpit-wheel-leather", "#463a34", 0.03, 0.46);
-        wheelLeather.clearCoat.isEnabled = true;
-        wheelLeather.clearCoat.intensity = 0.55;
-        wheelLeather.clearCoat.roughness = 0.28;
-        wheelLeather.albedoColor.scaleInPlace(0.62);
-        wheelLeather.albedoTexture = leatherGrain;
-        for (const material of [
-            leather,
-            softTrim,
-            headliner,
-            rubber,
-            trim,
-            interior,
-            seatMaterial,
-            carpet,
-            chrome,
-        ]) {
-            material.maxSimultaneousLights = 8;
+        for (const material of [leather, softTouch, headliner, wheelLeather, seatMaterial]) {
+            material.albedoTexture = leatherGrain;
         }
+        seatMaterial.metallic = 0;
+        seatMaterial.roughness = 0.84;
+        seatMaterial.environmentIntensity = 0.45;
+        seatMaterial.emissiveColor = Color3.Black();
+
+        // Carbon weave trim.
+        const carbonTexture = new DynamicTexture(
+            "cockpit-carbon-weave",
+            { width: 128, height: 128 },
+            this.scene,
+            true,
+        );
+        const carbonContext = carbonTexture.getContext() as unknown as CanvasRenderingContext2D;
+        carbonContext.fillStyle = "#1a1d21";
+        carbonContext.fillRect(0, 0, 128, 128);
+        for (let row = 0; row < 16; row += 1) {
+            for (let column = 0; column < 16; column += 1) {
+                const light = (row + column) % 4 < 2;
+                carbonContext.fillStyle = light ? "rgba(152,160,170,0.35)" : "rgba(42,47,54,0.45)";
+                carbonContext.fillRect(column * 8, row * 8, 8, 8);
+                carbonContext.fillStyle = light ? "rgba(20,23,27,0.4)" : "rgba(198,205,214,0.16)";
+                carbonContext.fillRect(column * 8, row * 8, 8, 3);
+            }
+        }
+        carbonTexture.update(false);
+        carbonTexture.wrapU = Texture.WRAP_ADDRESSMODE;
+        carbonTexture.wrapV = Texture.WRAP_ADDRESSMODE;
+        carbonTexture.uScale = 3;
+        carbonTexture.vScale = 3;
+        const carbon = pbr("cockpit-carbon", "#1b1e22", 0.05, 0.62, 1);
+        carbon.albedoColor = new Color3(0.3, 0.32, 0.34);
+        carbon.albedoTexture = carbonTexture;
+        carbon.environmentIntensity = 0.25;
+        carbon.clearCoat.isEnabled = false;
+
+        // Contrast stitching (solid thread for torus rings, dashed texture for seams).
+        const stitchThread = new StandardMaterial("cockpit-stitch-thread", this.scene);
+        stitchThread.diffuseColor = Color3.Black();
+        stitchThread.specularColor = Color3.Black();
+        stitchThread.emissiveColor = new Color3(0.34, 0.3, 0.22);
+        stitchThread.disableLighting = true;
+
+        const stitchTexture = new DynamicTexture(
+            "cockpit-stitch-texture",
+            { width: 256, height: 32 },
+            this.scene,
+            true,
+        );
+        const stitchContext = stitchTexture.getContext() as unknown as CanvasRenderingContext2D;
+        stitchContext.clearRect(0, 0, 256, 32);
+        stitchContext.fillStyle = "#d2bf9a";
+        for (let index = 0; index < 256; index += 16) {
+            stitchContext.save();
+            stitchContext.translate(index + 4, 16);
+            stitchContext.rotate(-0.14);
+            stitchContext.fillRect(-5, -2.5, 10, 5);
+            stitchContext.restore();
+        }
+        stitchTexture.update(false);
+        stitchTexture.hasAlpha = true;
+        stitchTexture.wrapU = Texture.WRAP_ADDRESSMODE;
+        stitchTexture.wrapV = Texture.WRAP_ADDRESSMODE;
+        const stitchStripMaterial = new StandardMaterial("cockpit-stitch-strip", this.scene);
+        stitchStripMaterial.diffuseTexture = stitchTexture;
+        stitchStripMaterial.emissiveTexture = stitchTexture;
+        stitchStripMaterial.diffuseColor = Color3.White();
+        stitchStripMaterial.emissiveColor = new Color3(0.42, 0.38, 0.3);
+        stitchStripMaterial.specularColor = Color3.Black();
+        stitchStripMaterial.useAlphaFromDiffuseTexture = true;
+        stitchStripMaterial.backFaceCulling = false;
 
         const ambientStripMaterial = new StandardMaterial("cockpit-ambient-strip", this.scene);
         ambientStripMaterial.diffuseColor = Color3.Black();
         ambientStripMaterial.specularColor = Color3.Black();
-        ambientStripMaterial.emissiveColor = new Color3(0.85, 0.42, 0.16);
+        ambientStripMaterial.emissiveColor = new Color3(0.48, 0.22, 0.08);
         ambientStripMaterial.disableLighting = true;
 
+        const hazardMaterial = new StandardMaterial("cockpit-hazard-button", this.scene);
+        hazardMaterial.diffuseColor = Color3.Black();
+        hazardMaterial.specularColor = Color3.Black();
+        hazardMaterial.emissiveColor = new Color3(0.55, 0.035, 0.02);
+        hazardMaterial.disableLighting = true;
+
+        // Infotainment display.
         const screenMaterial = new StandardMaterial("cockpit-display", this.scene);
         const screenTexture = new DynamicTexture(
             "cockpit-display-texture",
@@ -2009,30 +2146,48 @@ export class VehicleRenderer {
         );
         const screenContext = screenTexture.getContext();
         const screenGradient = screenContext.createLinearGradient(0, 0, 0, 320);
-        screenGradient.addColorStop(0, "#0d1a24");
-        screenGradient.addColorStop(1, "#050a0e");
+        screenGradient.addColorStop(0, "#0c1922");
+        screenGradient.addColorStop(1, "#04090d");
         screenContext.fillStyle = screenGradient;
         screenContext.fillRect(0, 0, 512, 320);
-        screenContext.fillStyle = "rgba(90, 190, 220, 0.16)";
-        screenContext.fillRect(0, 44, 512, 2);
+        screenContext.fillStyle = "rgba(110, 170, 195, 0.14)";
+        screenContext.fillRect(0, 0, 512, 44);
+        screenContext.fillStyle = "#e8b04b";
+        screenContext.font = '700 22px "Noto Sans"';
+        screenContext.fillText("BITE POINT", 24, 30);
+        screenContext.fillStyle = "#8ea2ad";
+        screenContext.font = '500 17px "Noto Sans"';
+        screenContext.fillText("21:47", 438, 29);
+        screenContext.strokeStyle = "#c58a3c";
+        screenContext.lineWidth = 6;
+        screenContext.lineJoin = "round";
+        screenContext.beginPath();
+        screenContext.moveTo(48, 268);
+        screenContext.lineTo(96, 210);
+        screenContext.lineTo(166, 226);
+        screenContext.lineTo(236, 158);
+        screenContext.lineTo(318, 184);
+        screenContext.stroke();
+        screenContext.fillStyle = "#f2f5f7";
+        screenContext.beginPath();
+        screenContext.arc(318, 184, 8, 0, Math.PI * 2);
+        screenContext.fill();
         screenContext.fillStyle = "#dfe9ee";
-        screenContext.font = '600 30px "Noto Sans"';
-        screenContext.fillText("Bite Point", 26, 34);
-        screenContext.fillStyle = "#6f8794";
-        screenContext.font = '400 17px "Noto Sans"';
-        screenContext.fillText("Drive mode  /  Sport", 300, 32);
-        for (let index = 0; index < 6; index += 1) {
-            const height = 26 + ((index * 37) % 74);
-            screenContext.fillStyle = index < 4 ? "#5fc0df" : "#2c4a59";
-            screenContext.fillRect(40 + index * 46, 236 - height, 26, height);
-        }
+        screenContext.font = '600 26px "Noto Sans"';
+        screenContext.fillText("Sport", 344, 92);
+        screenContext.fillStyle = "#7d94a1";
+        screenContext.font = '400 16px "Noto Sans"';
+        screenContext.fillText("Drive mode", 344, 114);
         screenContext.fillStyle = "#a8bcc7";
         screenContext.font = '500 18px "Noto Sans"';
-        screenContext.fillText("21.5 C", 360, 132);
-        screenContext.fillText("Trip  128.4 km", 360, 172);
-        screenContext.fillText("Range 412 km", 360, 212);
-        screenContext.fillStyle = "#e8b04b";
-        screenContext.fillRect(360, 240, 108, 4);
+        screenContext.fillText("21.5 C", 356, 158);
+        screenContext.fillText("Trip 128.4 km", 356, 194);
+        screenContext.fillText("Range 412 km", 356, 230);
+        screenContext.fillStyle = "#5fc0df";
+        for (let index = 0; index < 5; index += 1) {
+            const height = 22 + ((index * 29) % 56);
+            screenContext.fillRect(36 + index * 30, 286 - height, 18, height);
+        }
         screenTexture.update(false);
         screenTexture.hasAlpha = false;
         screenMaterial.diffuseTexture = screenTexture;
@@ -2041,6 +2196,7 @@ export class VehicleRenderer {
         screenMaterial.diffuseColor = Color3.White();
         screenMaterial.specularColor = new Color3(0.05, 0.06, 0.07);
         screenMaterial.maxSimultaneousLights = 8;
+        screenMaterial.backFaceCulling = false;
 
         const needleMaterial = new StandardMaterial("cockpit-needle", this.scene);
         needleMaterial.diffuseColor = Color3.Black();
@@ -2053,6 +2209,59 @@ export class VehicleRenderer {
         speedNeedleMaterial.emissiveColor = new Color3(1, 0.62, 0.22);
         speedNeedleMaterial.disableLighting = true;
 
+        // Speaker grille pattern.
+        const grilleTexture = new DynamicTexture(
+            "cockpit-speaker-grille",
+            { width: 128, height: 128 },
+            this.scene,
+            true,
+        );
+        const grilleContext = grilleTexture.getContext() as unknown as CanvasRenderingContext2D;
+        grilleContext.fillStyle = "#0c0e10";
+        grilleContext.fillRect(0, 0, 128, 128);
+        grilleContext.fillStyle = "#262a2e";
+        for (let row = 0; row < 16; row += 1) {
+            for (let column = 0; column < 16; column += 1) {
+                const offset = row % 2 === 0 ? 0 : 4;
+                grilleContext.beginPath();
+                grilleContext.arc(4 + column * 8 + offset, 4 + row * 8, 2.2, 0, Math.PI * 2);
+                grilleContext.fill();
+            }
+        }
+        grilleTexture.update(false);
+        grilleTexture.wrapU = Texture.WRAP_ADDRESSMODE;
+        grilleTexture.wrapV = Texture.WRAP_ADDRESSMODE;
+        const grilleMaterial = new StandardMaterial("cockpit-speaker-material", this.scene);
+        grilleMaterial.diffuseTexture = grilleTexture;
+        grilleMaterial.emissiveTexture = grilleTexture;
+        grilleMaterial.diffuseColor = Color3.White();
+        grilleMaterial.emissiveColor = new Color3(0.32, 0.34, 0.36);
+        grilleMaterial.specularColor = Color3.Black();
+        grilleMaterial.maxSimultaneousLights = 8;
+
+        const mirrorTexture = new DynamicTexture(
+            "cockpit-mirror-texture",
+            { width: 128, height: 32 },
+            this.scene,
+            true,
+        );
+        const mirrorContext = mirrorTexture.getContext() as unknown as CanvasRenderingContext2D;
+        const mirrorGradient = mirrorContext.createLinearGradient(0, 0, 0, 32);
+        mirrorGradient.addColorStop(0, "#263441");
+        mirrorGradient.addColorStop(0.55, "#3a4a57");
+        mirrorGradient.addColorStop(0.62, "#232c33");
+        mirrorGradient.addColorStop(1, "#0c1115");
+        mirrorContext.fillStyle = mirrorGradient;
+        mirrorContext.fillRect(0, 0, 128, 32);
+        mirrorTexture.update(false);
+        const mirrorMaterial = new StandardMaterial("cockpit-mirror-glass", this.scene);
+        mirrorMaterial.diffuseTexture = mirrorTexture;
+        mirrorMaterial.emissiveTexture = mirrorTexture;
+        mirrorMaterial.diffuseColor = Color3.White();
+        mirrorMaterial.specularColor = new Color3(0.55, 0.6, 0.65);
+        mirrorMaterial.emissiveColor = new Color3(0.38, 0.42, 0.46);
+        mirrorMaterial.backFaceCulling = false;
+
         const addBox = (
             name: string,
             width: number,
@@ -2063,114 +2272,482 @@ export class VehicleRenderer {
             z: number,
             material: PBRMaterial | StandardMaterial,
             parent: TransformNode = this.cockpitGroup,
+            rotation?: [number, number, number],
         ): Mesh => {
             const mesh = CreateBox(name, { width, height, depth }, this.scene);
             mesh.position.set(x, y, z);
+            if (rotation) mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
             mesh.material = material;
             mesh.parent = parent;
             mesh.isPickable = false;
             return mesh;
         };
 
-        // Lower cabin shell. The camera sits at 1.20 m, above the seat cushion and
-        // below the roof, with the dash top well under the eye line.
-        addBox("cockpit-floor", 1.42, 0.035, 1.55, 0, 0.22, 0.0, carpet);
-        addBox("driver-footwell", 0.58, 0.02, 0.62, -0.36, 0.25, 0.38, carpet);
-        addBox("passenger-footwell", 0.58, 0.02, 0.62, 0.42, 0.25, 0.38, carpet);
+        const addCylinder = (
+            name: string,
+            top: number,
+            bottom: number,
+            height: number,
+            tessellation: number,
+            x: number,
+            y: number,
+            z: number,
+            material: PBRMaterial | StandardMaterial,
+            rotation?: [number, number, number],
+            parent: TransformNode = this.cockpitGroup,
+        ): Mesh => {
+            const mesh = CreateCylinder(
+                name,
+                {
+                    diameterTop: top,
+                    diameterBottom: bottom,
+                    height,
+                    tessellation,
+                },
+                this.scene,
+            );
+            mesh.position.set(x, y, z);
+            if (rotation) mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+            mesh.material = material;
+            mesh.parent = parent;
+            mesh.isPickable = false;
+            return mesh;
+        };
+
+        const addTorus = (
+            name: string,
+            diameter: number,
+            thickness: number,
+            tessellation: number,
+            x: number,
+            y: number,
+            z: number,
+            material: PBRMaterial | StandardMaterial,
+            rotation?: [number, number, number],
+            parent: TransformNode = this.cockpitGroup,
+        ): Mesh => {
+            const mesh = CreateTorus(name, { diameter, thickness, tessellation }, this.scene);
+            mesh.position.set(x, y, z);
+            if (rotation) mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+            mesh.material = material;
+            mesh.parent = parent;
+            mesh.isPickable = false;
+            return mesh;
+        };
+
+        const addSphere = (
+            name: string,
+            x: number,
+            y: number,
+            z: number,
+            scale: [number, number, number],
+            material: PBRMaterial | StandardMaterial,
+            parent: TransformNode = this.cockpitGroup,
+            rotation?: [number, number, number],
+        ): Mesh => {
+            const mesh = CreateSphere(name, { diameter: 1, segments: 18 }, this.scene);
+            mesh.position.set(x, y, z);
+            mesh.scaling.set(scale[0], scale[1], scale[2]);
+            if (rotation) mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+            mesh.material = material;
+            mesh.parent = parent;
+            mesh.isPickable = false;
+            return mesh;
+        };
+
+        const addStrut = (
+            name: string,
+            from: Vector3,
+            to: Vector3,
+            diameter: number,
+            material: PBRMaterial | StandardMaterial,
+            tessellation = 10,
+            parent: TransformNode = this.cockpitGroup,
+        ): Mesh => {
+            const delta = to.subtract(from);
+            const length = Math.max(0.001, delta.length());
+            const mesh = CreateCylinder(
+                name,
+                { diameter, height: length, tessellation },
+                this.scene,
+            );
+            const quaternion = Quaternion.Identity();
+            Quaternion.FromUnitVectorsToRef(Vector3.Up(), delta.scale(1 / length), quaternion);
+            mesh.rotationQuaternion = quaternion;
+            mesh.position.copyFrom(from.add(to).scale(0.5));
+            mesh.material = material;
+            mesh.parent = parent;
+            mesh.isPickable = false;
+            return mesh;
+        };
+
+        const createLineStrip = (
+            name: string,
+            points: Vector3[],
+            side: Vector3,
+            material: StandardMaterial,
+            repeats = 18,
+            parent: TransformNode = this.cockpitGroup,
+        ): Mesh => {
+            const positions: number[] = [];
+            const normals: number[] = [];
+            const uvs: number[] = [];
+            const indices: number[] = [];
+            for (let index = 0; index < points.length; index += 1) {
+                const point = points[index]!;
+                const left = point.subtract(side);
+                const right = point.add(side);
+                positions.push(left.x, left.y, left.z, right.x, right.y, right.z);
+                const u = (index / (points.length - 1)) * repeats;
+                uvs.push(u, 0, u, 1);
+                if (index > 0) {
+                    const base = (index - 1) * 2;
+                    indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+                }
+            }
+            VertexData.ComputeNormals(positions, indices, normals);
+            const vertexData = new VertexData();
+            vertexData.positions = positions;
+            vertexData.indices = indices;
+            vertexData.normals = normals;
+            vertexData.uvs = uvs;
+            const mesh = new Mesh(name, this.scene);
+            vertexData.applyToMesh(mesh);
+            mesh.material = material;
+            mesh.parent = parent;
+            mesh.isPickable = false;
+            return mesh;
+        };
+
+        const wrapDz = (x: number): number => {
+            const ax = Math.min(1, Math.abs(x) / 0.7);
+            const centre = Math.exp(-(((x - 0.06) / 0.22) ** 2));
+            return 0.05 * ax * ax - 0.032 * centre;
+        };
+        const wrapDy = (x: number): number => {
+            const ax = Math.min(1, Math.abs(x) / 0.7);
+            return -0.022 * ax * ax;
+        };
+
+        const dashSurface = (
+            name: string,
+            profile: Array<[number, number]>,
+            material: PBRMaterial | StandardMaterial,
+            columns = 22,
+        ): Mesh => {
+            const paths: Vector3[][] = [];
+            for (let column = 0; column <= columns; column += 1) {
+                const x = -0.7 + (1.4 * column) / columns;
+                const dz = wrapDz(x);
+                const dy = wrapDy(x);
+                paths.push(profile.map(([z, y]) => new Vector3(x, y + dy, z + dz)));
+            }
+            const mesh = CreateRibbon(
+                name,
+                { pathArray: paths, closePath: false, sideOrientation: Mesh.DOUBLESIDE },
+                this.scene,
+            );
+            mesh.material = material;
+            mesh.parent = this.cockpitGroup;
+            mesh.isPickable = false;
+            return mesh;
+        };
+
+        const stripAcross = (
+            name: string,
+            yLow: number,
+            yHigh: number,
+            zOffset: number,
+            material: PBRMaterial | StandardMaterial,
+            x0 = -0.68,
+            x1 = 0.68,
+            rows = 18,
+        ): Mesh => {
+            const low: Vector3[] = [];
+            const high: Vector3[] = [];
+            for (let index = 0; index <= rows; index += 1) {
+                const x = x0 + ((x1 - x0) * index) / rows;
+                const z = 0.399 + zOffset + wrapDz(x);
+                const dy = wrapDy(x);
+                low.push(new Vector3(x, yLow + dy, z));
+                high.push(new Vector3(x, yHigh + dy, z));
+            }
+            const mesh = CreateRibbon(
+                name,
+                { pathArray: [low, high], closePath: false, sideOrientation: Mesh.DOUBLESIDE },
+                this.scene,
+            );
+            mesh.material = material;
+            mesh.parent = this.cockpitGroup;
+            mesh.isPickable = false;
+            return mesh;
+        };
+
+        const addVent = (
+            name: string,
+            x: number,
+            y: number,
+            z: number,
+            width: number,
+            height: number,
+            parent: TransformNode = this.cockpitGroup,
+            rotation?: [number, number, number],
+        ): TransformNode => {
+            const vent = new TransformNode(name, this.scene);
+            vent.parent = parent;
+            vent.position.set(x, y, z);
+            if (rotation) vent.rotation.set(rotation[0], rotation[1], rotation[2]);
+            addBox(`${name}-frame`, width, height, 0.02, 0, 0, 0.008, softTouch, vent);
+            addBox(
+                `${name}-cavity`,
+                width - 0.014,
+                height - 0.012,
+                0.008,
+                0,
+                0,
+                -0.002,
+                piano,
+                vent,
+            );
+            addBox(
+                `${name}-slat-a`,
+                width - 0.02,
+                0.0045,
+                0.01,
+                0,
+                height * 0.15,
+                -0.006,
+                satin,
+                vent,
+                [0.25, 0, 0],
+            );
+            addBox(
+                `${name}-slat-b`,
+                width - 0.02,
+                0.0045,
+                0.01,
+                0,
+                -height * 0.15,
+                -0.006,
+                satin,
+                vent,
+                [-0.25, 0, 0],
+            );
+            addBox(`${name}-tab`, 0.01, height * 0.55, 0.012, 0, 0, -0.008, satin, vent);
+            return vent;
+        };
+
+        // Cabin floor and console tunnel.
+        addBox("cockpit-floor", 1.42, 0.035, 2.4, 0, 0.22, -0.25, carpet);
+        addBox("driver-footwell", 0.58, 0.02, 0.72, -0.36, 0.25, 0.44, carpet);
+        addBox("passenger-footwell", 0.58, 0.02, 0.72, 0.42, 0.25, 0.44, carpet);
+        addBox("front-bulkhead", 1.42, 0.4, 0.06, 0, 0.41, 0.9, carpet);
+        addBox("kick-panel-left", 0.05, 0.42, 0.62, -0.7, 0.44, 0.66, carpet);
+        addBox("kick-panel-right", 0.05, 0.42, 0.62, 0.7, 0.44, 0.66, carpet);
         addBox("transmission-tunnel", 0.26, 0.18, 1.35, 0.02, 0.36, -0.18, carpet);
-        addBox("centre-console", 0.24, 0.22, 0.72, 0.02, 0.52, -0.03, interior);
-        addBox("console-trim", 0.2, 0.018, 0.55, 0.02, 0.635, -0.02, brushedMetal);
+        addBox("centre-console", 0.24, 0.2, 0.72, 0.02, 0.52, -0.03, interior);
+        addBox("console-armrest", 0.22, 0.05, 0.32, 0.02, 0.652, -0.2, leather);
+        addBox("console-stitch-left", 0.006, 0.004, 0.3, -0.074, 0.678, -0.2, stitchThread);
+        addBox("console-stitch-right", 0.006, 0.004, 0.3, 0.114, 0.678, -0.2, stitchThread);
+        addBox("console-trim", 0.2, 0.012, 0.44, 0.02, 0.63, 0.1, piano);
+        addBox("console-carbon", 0.18, 0.004, 0.3, 0.02, 0.641, 0.12, carbon);
 
-        addBox("cockpit-hood", 1.48, 0.03, 1.34, 0, 0.91, 1.45, this.paintMaterial);
-        addBox("hood-crease-left", 0.012, 0.012, 1.05, -0.38, 0.929, 1.48, softTrim);
-        addBox("hood-crease-right", 0.012, 0.012, 1.05, 0.38, 0.929, 1.48, softTrim);
-        addBox("cowl-vent", 1.12, 0.018, 0.12, 0, 1.018, 0.92, softTrim);
-        addBox("windshield-base-trim", 1.38, 0.028, 0.06, 0, 1.03, 0.79, softTrim);
-        addBox("wiper-left", 0.55, 0.012, 0.014, -0.25, 1.028, 0.93, trim);
-        addBox("wiper-right", 0.45, 0.012, 0.014, 0.24, 1.026, 0.9, trim);
-
-        const cabinLamp = new PointLight(
-            "cockpit-ambient",
-            new Vector3(-0.04, 1.18, 0.02),
+        // Hood, cowl and wipers seen through the windshield.
+        const hoodPaint = pbr("cockpit-hood-paint", "#232b32", 0.7, 0.3, 1);
+        hoodPaint.albedoColor = Color3.FromHexString("#232b32");
+        hoodPaint.environmentIntensity = 0.45;
+        hoodPaint.clearCoat.isEnabled = true;
+        hoodPaint.clearCoat.intensity = 0.22;
+        hoodPaint.clearCoat.roughness = 0.28;
+        const hoodProfile: Array<[number, number]> = [
+            [0.86, 0.922],
+            [1.0, 0.93],
+            [1.3, 0.938],
+            [1.7, 0.935],
+            [2.08, 0.91],
+            [2.15, 0.88],
+        ];
+        const hoodPaths: Vector3[][] = [];
+        for (let column = 0; column <= 14; column += 1) {
+            const x = -0.74 + (1.48 * column) / 14;
+            const ax = Math.abs(x) / 0.74;
+            const drop = 0.045 * ax * ax;
+            hoodPaths.push(
+                hoodProfile.map(([z, y]) => new Vector3(x, y - drop, z - 0.035 * ax * ax)),
+            );
+        }
+        const hoodSurface = CreateRibbon(
+            "cockpit-hood",
+            { pathArray: hoodPaths, closePath: false, sideOrientation: Mesh.DOUBLESIDE },
             this.scene,
         );
-        cabinLamp.parent = this.cockpitGroup;
-        cabinLamp.diffuse = new Color3(1, 0.87, 0.71);
-        cabinLamp.specular = new Color3(1, 0.85, 0.68);
-        cabinLamp.intensity = 0.72;
-        cabinLamp.range = 3.6;
-        this.cockpitLight = cabinLamp;
-
-        const roofLampMaterial = new StandardMaterial("cockpit-roof-lamp", this.scene);
-        roofLampMaterial.diffuseColor = Color3.Black();
-        roofLampMaterial.specularColor = Color3.Black();
-        roofLampMaterial.emissiveColor = new Color3(1, 0.85, 0.62);
-        roofLampMaterial.disableLighting = true;
-
-        // Main dashboard: a low, deep shelf rather than a vertical slab.
-        addBox("dashboard-lower", 1.4, 0.2, 0.18, 0, 0.74, 0.52, leather);
-        addBox("dashboard-main", 1.46, 0.16, 0.4, 0, 0.85, 0.7, leather);
-        addBox("dashboard-top", 1.48, 0.045, 0.5, 0, 0.93, 0.69, leather).rotation.x = -0.035;
-        addBox("dashboard-cowl", 1.42, 0.035, 0.16, 0, 0.945, 0.89, softTrim).rotation.x = -0.08;
-        addBox("dash-chrome-rule", 1.24, 0.012, 0.02, 0.0, 0.895, 0.492, brushedMetal);
-        addBox("dash-ambient-strip", 1.16, 0.006, 0.012, 0.02, 0.885, 0.4915, ambientStripMaterial);
-        addBox("dash-passenger-trim", 0.46, 0.03, 0.02, 0.36, 0.892, 0.492, softTrim);
-        addBox("dash-stitch", 1.28, 0.005, 0.006, 0, 0.955, 0.62, stitchMaterial);
-        const dashRoll = CreateCylinder(
-            "dashboard-roll",
-            { diameter: 0.075, height: 1.43, tessellation: 18 },
-            this.scene,
+        hoodSurface.material = hoodPaint;
+        hoodSurface.parent = this.cockpitGroup;
+        hoodSurface.isPickable = false;
+        addBox("hood-crease-left", 0.012, 0.01, 1.05, -0.4, 0.936, 1.48, softTouch);
+        addBox("hood-crease-right", 0.012, 0.01, 1.05, 0.4, 0.936, 1.48, softTouch);
+        addBox("windshield-base-trim", 1.3, 0.024, 0.045, 0, 0.905, 0.968, softTouch);
+        addBox(
+            "wiper-left",
+            0.48,
+            0.009,
+            0.012,
+            -0.12,
+            0.942,
+            1.0,
+            trim,
+            this.cockpitGroup,
+            [0, 0.08, 0.05],
         );
-        dashRoll.rotation.z = Math.PI / 2;
-        dashRoll.position.set(0, 0.925, 0.9);
-        dashRoll.material = leather;
-        dashRoll.parent = this.cockpitGroup;
-        dashRoll.isPickable = false;
-        const binnacleHood = CreateCylinder(
+        addBox(
+            "wiper-right",
+            0.42,
+            0.009,
+            0.012,
+            0.24,
+            0.94,
+            0.99,
+            trim,
+            this.cockpitGroup,
+            [0, -0.06, 0.04],
+        );
+        const wiperPivotNode = new TransformNode("wiper-pivot", this.scene);
+        wiperPivotNode.parent = this.cockpitGroup;
+        wiperPivotNode.position.set(-0.36, 0.94, 0.98);
+
+        // Sculpted dashboard: wrap-around top pad, trimmed belt and soft-touch knee bolster.
+        const dashUpper: Array<[number, number]> = [
+            [0.402, 0.842],
+            [0.404, 0.874],
+            [0.432, 0.904],
+            [0.487, 0.923],
+            [0.563, 0.935],
+            [0.665, 0.942],
+            [0.775, 0.947],
+            [0.868, 0.945],
+            [0.924, 0.934],
+            [0.952, 0.912],
+            [0.958, 0.882],
+        ];
+        const dashLower: Array<[number, number]> = [
+            [0.402, 0.57],
+            [0.398, 0.65],
+            [0.396, 0.73],
+            [0.399, 0.79],
+            [0.402, 0.825],
+            [0.402, 0.842],
+        ];
+        dashSurface("dashboard-top", dashUpper, leather);
+        dashSurface("dashboard-lower", dashLower, softTouch);
+        dashSurface(
+            "defrost-vent",
+            [
+                [0.825, 0.95],
+                [0.885, 0.947],
+            ],
+            rubber,
+        );
+        stripAcross("dashboard-trim-strip", 0.812, 0.842, -0.006, satin);
+        stripAcross("dash-ambient-strip", 0.8035, 0.8095, -0.012, ambientStripMaterial);
+        stripAcross("dash-carbon-inlay", 0.7, 0.796, -0.008, carbon, 0.2, 0.63);
+        stripAcross("dash-inlay-border-top", 0.796, 0.803, -0.01, satin, 0.2, 0.63);
+        stripAcross("dash-inlay-border-bottom", 0.693, 0.7, -0.01, satin, 0.2, 0.63);
+
+        const stitchTopPoints: Vector3[] = [];
+        for (let index = 0; index <= 26; index += 1) {
+            const x = -0.66 + (1.32 * index) / 26;
+            stitchTopPoints.push(new Vector3(x, 0.921 + 0.002 + wrapDy(x), 0.492 + wrapDz(x)));
+        }
+        createLineStrip(
+            "dash-stitch-top",
+            stitchTopPoints,
+            new Vector3(0, 0, 0.007),
+            stitchStripMaterial,
+            34,
+        );
+        const stitchBrowPoints: Vector3[] = [];
+        for (let index = 0; index <= 26; index += 1) {
+            const x = -0.66 + (1.32 * index) / 26;
+            stitchBrowPoints.push(new Vector3(x, 0.876 + wrapDy(x), 0.397 + wrapDz(x) - 0.009));
+        }
+        createLineStrip(
+            "dash-stitch-brow",
+            stitchBrowPoints,
+            new Vector3(0, 0.005, 0),
+            stitchStripMaterial,
+            34,
+        );
+
+        // Glovebox seam and handle on the passenger side.
+        const gloveboxPoints: Vector3[] = [];
+        for (let index = 0; index <= 10; index += 1) {
+            const x = 0.21 + (0.4 * index) / 10;
+            gloveboxPoints.push(new Vector3(x, 0.762 + wrapDy(x), 0.396 + wrapDz(x) - 0.006));
+        }
+        createLineStrip(
+            "glovebox-seam",
+            gloveboxPoints,
+            new Vector3(0, 0.003, 0),
+            stitchStripMaterial,
+            10,
+        );
+        addBox(
+            "glovebox-handle",
+            0.11,
+            0.018,
+            0.018,
+            0.41,
+            0.792 + wrapDy(0.41),
+            0.39 + wrapDz(0.41) - 0.004,
+            satin,
+        );
+
+        // Instrument binnacle arch with recessed analogue dials.
+        const binnacleProfile: Array<[number, number]> = [
+            [0.75, 0.95],
+            [0.72, 1.01],
+            [0.685, 1.05],
+            [0.645, 1.08],
+            [0.6, 1.09],
+            [0.562, 1.064],
+        ];
+        const binnaclePaths: Vector3[][] = [];
+        for (let column = 0; column <= 12; column += 1) {
+            const x = -0.545 + (0.37 * column) / 12;
+            const t = (x + 0.36) / 0.185;
+            const drop = -0.024 * t * t;
+            binnaclePaths.push(
+                binnacleProfile.map(([z, y]) => new Vector3(x, y + drop, z + 0.012 * t * t)),
+            );
+        }
+        const binnacleHood = CreateRibbon(
             "binnacle-hood",
-            { diameter: 0.17, height: 0.56, tessellation: 20 },
+            { pathArray: binnaclePaths, closePath: false, sideOrientation: Mesh.DOUBLESIDE },
             this.scene,
         );
-        binnacleHood.rotation.z = Math.PI / 2;
-        binnacleHood.position.set(-0.36, 1.07, 0.6);
-        binnacleHood.scaling.z = 0.82;
         binnacleHood.material = leather;
         binnacleHood.parent = this.cockpitGroup;
         binnacleHood.isPickable = false;
-        addBox("glovebox-seam", 0.42, 0.004, 0.006, 0.39, 0.82, 0.493, brushedMetal);
-        addBox("glovebox-handle", 0.11, 0.025, 0.018, 0.39, 0.85, 0.486, brushedMetal);
-        const mirror = addBox("rear-view-mirror", 0.21, 0.07, 0.024, 0.03, 1.34, 0.49, softTrim);
-        mirror.rotation.x = -0.08;
-        addBox("rear-view-stem", 0.014, 0.07, 0.014, 0.03, 1.39, 0.5, brushedMetal);
-        addBox("centre-stack", 0.22, 0.3, 0.1, 0.03, 0.7, 0.4, softTrim);
-        addBox("centre-stack-stitch", 0.19, 0.004, 0.004, 0.03, 0.83, 0.348, stitchMaterial);
-        for (const x of [-0.025, 0.085]) {
-            const dial = CreateCylinder(
-                "climate-dial",
-                { diameter: 0.055, height: 0.022, tessellation: 20 },
-                this.scene,
-            );
-            dial.rotation.x = Math.PI / 2;
-            dial.position.set(x, 0.65, 0.347);
-            dial.material = brushedMetal;
-            dial.parent = this.cockpitGroup;
-            dial.isPickable = false;
+        const binnacleStitch: Vector3[] = [];
+        for (let index = 0; index <= 10; index += 1) {
+            const x = -0.5 + (0.28 * index) / 10;
+            const t = (x + 0.36) / 0.185;
+            binnacleStitch.push(new Vector3(x, 1.093 - 0.024 * t * t, 0.618 + 0.012 * t * t));
         }
-
-        for (const x of [-0.61, -0.45, 0.18, 0.34]) {
-            const vent = addBox("dash-vent", 0.085, 0.05, 0.02, x, 0.925, 0.492, leather);
-            vent.rotation.x = -0.1;
-            addBox("dash-vent-slat", 0.072, 0.005, 0.006, x, 0.934, 0.481, brushedMetal);
-            addBox("dash-vent-slat", 0.072, 0.005, 0.006, x, 0.916, 0.481, brushedMetal);
-        }
-
-        const binnacle = addBox("driver-binnacle", 0.53, 0.07, 0.3, -0.36, 1.06, 0.6, leather);
-        binnacle.rotation.x = -0.14;
+        createLineStrip(
+            "binnacle-stitch",
+            binnacleStitch,
+            new Vector3(0, 0, 0.005),
+            stitchStripMaterial,
+            12,
+        );
 
         const gaugeTilt = new TransformNode("gauge-tilt", this.scene);
         gaugeTilt.parent = this.cockpitGroup;
-        gaugeTilt.position.set(-0.36, 1.055, 0.56);
-        gaugeTilt.rotation.x = -0.17;
+        gaugeTilt.position.set(-0.36, 1.006, 0.63);
+        gaugeTilt.rotation.x = 0.12;
+        addBox("gauge-backing", 0.376, 0.17, 0.02, 0, -0.01, 0.032, piano, gaugeTilt);
+        addBox("gauge-brow-trim", 0.392, 0.007, 0.012, 0, 0.082, 0.012, satin, gaugeTilt);
         const tachMaterial = this.createDialMaterial(
             "gauge-tach",
             this.createDialTexture(
@@ -2192,38 +2769,40 @@ export class VehicleRenderer {
             face: StandardMaterial;
             needle: StandardMaterial;
         }> = [
-            { name: "tach", offset: -0.088, face: tachMaterial, needle: needleMaterial },
-            { name: "speed", offset: 0.088, face: speedMaterial, needle: speedNeedleMaterial },
+            { name: "tach", offset: -0.09, face: tachMaterial, needle: needleMaterial },
+            { name: "speed", offset: 0.09, face: speedMaterial, needle: speedNeedleMaterial },
         ];
         for (const dial of dials) {
-            const bezel = CreateTorus(
+            addTorus(
                 `gauge-bezel-${dial.name}`,
-                { diameter: 0.152, thickness: 0.01, tessellation: 28 },
-                this.scene,
+                0.16,
+                0.012,
+                28,
+                dial.offset,
+                0,
+                0.006,
+                satin,
+                [Math.PI / 2, 0, 0],
+                gaugeTilt,
             );
-            bezel.rotation.x = Math.PI / 2;
-            bezel.position.set(dial.offset, 0, 0.002);
-            bezel.material = brushedMetal;
-            bezel.parent = gaugeTilt;
-            bezel.isPickable = false;
             const face = this.createPanel(
                 `gauge-face-${dial.name}`,
-                0.14,
-                0.14,
+                0.148,
+                0.148,
                 dial.face,
                 gaugeTilt,
             );
-            face.position.set(dial.offset, 0, 0.008);
+            face.position.set(dial.offset, 0, 0.004);
             const needlePivot = new TransformNode(`gauge-needle-${dial.name}`, this.scene);
             needlePivot.parent = gaugeTilt;
-            needlePivot.position.set(dial.offset, 0, 0.013);
+            needlePivot.position.set(dial.offset, 0, -0.006);
             needlePivot.rotation.z = 2.4;
             const needle = CreateBox(
                 `gauge-needle-mesh-${dial.name}`,
-                { width: 0.005, height: 0.058, depth: 0.003 },
+                { width: 0.006, height: 0.06, depth: 0.003 },
                 this.scene,
             );
-            needle.position.y = 0.027;
+            needle.position.y = 0.028;
             needle.material = dial.needle;
             needle.parent = needlePivot;
             needle.isPickable = false;
@@ -2231,168 +2810,288 @@ export class VehicleRenderer {
             else this.speedNeedleNode = needlePivot;
         }
 
-        addBox("infotainment-bezel", 0.34, 0.2, 0.024, 0.04, 0.865, 0.478, softTrim).rotation.x =
-            -0.12;
+        // Centre stack: piano fascia, display, vents, climate dials and switches.
+        const stack = new TransformNode("centre-stack", this.scene);
+        stack.parent = this.cockpitGroup;
+        stack.position.set(0.055, 0.78, 0.325);
+        stack.rotation.x = 0.12;
+        addBox(
+            "centre-stack-housing",
+            0.3,
+            0.34,
+            0.2,
+            0.055,
+            0.76,
+            0.45,
+            softTouch,
+            this.cockpitGroup,
+            [0.12, 0, 0],
+        );
+        addBox("infotainment-bezel", 0.3, 0.345, 0.026, 0, 0.005, 0.014, piano, stack);
+        addBox("infotainment-frame", 0.25, 0.158, 0.006, 0, 0.063, 0.003, satin, stack);
         const infoScreen = this.createPanel(
             "infotainment-screen",
-            0.3,
-            0.17,
+            0.234,
+            0.14,
             screenMaterial,
-            this.cockpitGroup,
+            stack,
         );
-        infoScreen.position.set(0.04, 0.865, 0.4645);
-        infoScreen.rotation.x = -0.12;
-        addBox("hazard-button", 0.05, 0.022, 0.012, 0.04, 0.78, 0.465, this.brakeLightMaterial);
-        addBox("start-button", 0.032, 0.032, 0.012, 0.19, 0.8, 0.466, chrome).rotation.z = 0.1;
-
-        // Screen surround and windshield frame. These establish the cabin volume.
-        addBox("windshield-header", 1.27, 0.022, 0.07, 0, 1.428, 0.35, headliner);
-        addBox("headliner", 1.25, 0.025, 1.4, 0, 1.443, -0.38, headliner);
-        addBox("roof-console", 0.24, 0.028, 0.12, 0, 1.421, 0.16, headliner);
-        addBox("roof-lamp-left", 0.06, 0.006, 0.045, -0.05, 1.404, 0.16, roofLampMaterial);
-        addBox("roof-lamp-right", 0.06, 0.006, 0.045, 0.05, 1.404, 0.16, roofLampMaterial);
-        for (const side of [-1, 1]) {
-            addBox(
-                `windshield-pillar-${side}`,
-                0.026,
-                0.47,
-                0.04,
-                side * 0.68,
-                1.225,
-                0.535,
-                softTrim,
-            ).rotation.x = -0.68;
-            addBox(`window-sill-${side}`, 0.05, 0.035, 1.45, side * 0.705, 1.005, -0.22, softTrim);
-            addBox(`door-card-${side}`, 0.06, 0.5, 1.35, side * 0.72, 0.72, -0.22, leather);
-            addBox(`door-armrest-${side}`, 0.14, 0.06, 0.44, side * 0.655, 0.82, -0.24, softTrim);
-            addBox(`door-handle-${side}`, 0.08, 0.018, 0.12, side * 0.69, 0.92, 0.18, brushedMetal);
-            addBox(
-                `door-trim-${side}`,
-                0.014,
-                0.016,
-                1.06,
-                side * 0.688,
-                0.782,
-                -0.26,
-                brushedMetal,
-            );
-            const speaker = CreateTorus(
-                `door-speaker-${side}`,
-                { diameter: 0.15, thickness: 0.011, tessellation: 24 },
-                this.scene,
-            );
-            speaker.rotation.z = Math.PI / 2;
-            speaker.position.set(side * 0.694, 0.6, -0.24);
-            speaker.material = brushedMetal;
-            speaker.parent = this.cockpitGroup;
-            speaker.isPickable = false;
-            addBox(`b-pillar-trim-${side}`, 0.04, 0.4, 0.055, side * 0.68, 1.18, -0.68, softTrim);
-            addBox(`sun-visor-${side}`, 0.42, 0.02, 0.16, side * 0.35, 1.4, 0.2, headliner);
-        }
-
-        // Seats sit below the eye line and behind the driver, not in the sight line.
-        for (const [side, x] of [
-            ["driver", -0.36],
-            ["passenger", 0.42],
-        ] as Array<[string, number]>) {
-            addBox(`${side}-seat-base`, 0.49, 0.13, 0.5, x, 0.46, -0.35, seatMaterial);
-            addBox(`${side}-seat-thigh`, 0.47, 0.08, 0.18, x, 0.5, -0.1, seatMaterial);
-            const back = addBox(
-                `${side}-seat-back`,
-                0.48,
-                0.53,
-                0.15,
-                x,
-                0.72,
-                -0.71,
-                seatMaterial,
-            );
-            back.rotation.x = 0.12;
-            const shoulder = addBox(
-                `${side}-seat-shoulder`,
-                0.44,
-                0.2,
-                0.13,
-                x,
-                0.98,
-                -0.75,
-                seatMaterial,
-            );
-            shoulder.rotation.x = 0.12;
-            addBox(`${side}-headrest`, 0.26, 0.21, 0.115, x, 1.1, -0.775, seatMaterial);
-            addBox(
-                `${side}-headrest-post`,
-                0.016,
-                0.09,
-                0.016,
-                x - 0.07,
-                1.0,
-                -0.775,
-                brushedMetal,
-            );
-            addBox(
-                `${side}-headrest-post`,
-                0.016,
-                0.09,
-                0.016,
-                x + 0.07,
-                1.0,
-                -0.775,
-                brushedMetal,
-            );
-            addBox(
-                `${side}-seat-bolster-left`,
-                0.06,
-                0.45,
-                0.17,
-                x - 0.22,
-                0.71,
-                -0.69,
-                seatMaterial,
-            ).rotation.x = 0.12;
-            addBox(
-                `${side}-seat-bolster-right`,
-                0.06,
-                0.45,
-                0.17,
-                x + 0.22,
-                0.71,
-                -0.69,
-                seatMaterial,
-            ).rotation.x = 0.12;
-            addBox(
-                `${side}-seat-stitch-left`,
-                0.008,
-                0.4,
-                0.014,
-                x - 0.17,
-                0.73,
-                -0.79,
-                stitchMaterial,
-            ).rotation.x = 0.12;
-            addBox(
-                `${side}-seat-stitch-right`,
-                0.008,
-                0.4,
-                0.014,
-                x + 0.17,
-                0.73,
-                -0.79,
-                stitchMaterial,
-            ).rotation.x = 0.12;
-            addBox(`${side}-headrest-stitch`, 0.018, 0.18, 0.01, x, 1.1, -0.72, stitchMaterial);
-            addBox(
-                `${side}-seatbelt`,
+        infoScreen.position.set(0, 0.063, -0.006);
+        addVent("centre-vent-left", -0.061, 0.146, -0.004, 0.112, 0.04, stack);
+        addVent("centre-vent-right", 0.061, 0.146, -0.004, 0.112, 0.04, stack);
+        for (const [index, x] of [-0.062, 0.062].entries()) {
+            addCylinder(
+                `climate-dial-${index}`,
+                0.046,
                 0.05,
-                0.5,
+                0.022,
+                22,
+                x,
+                -0.072,
+                -0.004,
+                satin,
+                [Math.PI / 2, 0, 0],
+                stack,
+            );
+            addTorus(
+                `climate-dial-ring-${index}`,
+                0.054,
+                0.005,
+                22,
+                x,
+                -0.072,
+                0.004,
+                piano,
+                [Math.PI / 2, 0, 0],
+                stack,
+            );
+            addBox(
+                `climate-dial-marker-${index}`,
+                0.004,
+                0.014,
+                0.004,
+                x,
+                -0.062,
+                -0.016,
+                stitchThread,
+                stack,
+            );
+        }
+        addCylinder(
+            "climate-dial-volume",
+            0.028,
+            0.028,
+            0.018,
+            20,
+            0.0,
+            -0.072,
+            -0.006,
+            satin,
+            [Math.PI / 2, 0, 0],
+            stack,
+        );
+        addBox("hazard-bezel", 0.06, 0.03, 0.008, 0, -0.136, -0.001, satin, stack);
+        addBox("hazard-button", 0.048, 0.02, 0.01, 0, -0.136, -0.006, hazardMaterial, stack);
+        addCylinder(
+            "start-button-ring",
+            0.036,
+            0.036,
+            0.012,
+            20,
+            0.096,
+            -0.136,
+            -0.004,
+            satin,
+            [Math.PI / 2, 0, 0],
+            stack,
+        );
+        addCylinder(
+            "start-button",
+            0.022,
+            0.022,
+            0.014,
+            18,
+            0.096,
+            -0.136,
+            -0.008,
+            piano,
+            [Math.PI / 2, 0, 0],
+            stack,
+        );
+        addBox(
+            "centre-stack-stitch",
+            0.26,
+            0.004,
+            0.006,
+            0,
+            -0.166,
+            -0.002,
+            stitchStripMaterial,
+            stack,
+        );
+
+        addVent(
+            "dash-vent-left",
+            -0.6,
+            0.876,
+            0.452,
+            0.115,
+            0.048,
+            this.cockpitGroup,
+            [0.12, -0.18, 0],
+        );
+        addVent(
+            "dash-vent-passenger",
+            0.415,
+            0.876,
+            0.442,
+            0.125,
+            0.048,
+            this.cockpitGroup,
+            [0.12, 0.12, 0],
+        );
+
+        // Header, slim pillars, visors and mirror.
+        addBox("headliner", 1.24, 0.018, 1.36, 0, 1.456, -0.34, headliner);
+        addBox("windshield-header", 1.2, 0.03, 0.07, 0, 1.432, 0.31, headliner);
+        for (const side of [-1, 1]) {
+            addStrut(
+                `windshield-pillar-${side}`,
+                new Vector3(side * 0.652, 1.005, 0.7),
+                new Vector3(side * 0.605, 1.425, 0.325),
+                0.04,
+                softTouch,
+                10,
+            );
+            addBox(`sun-visor-${side}`, 0.37, 0.012, 0.1, side * 0.34, 1.437, 0.255, headliner);
+            addBox(`sun-visor-hinge-${side}`, 0.03, 0.02, 0.03, side * 0.545, 1.425, 0.3, satin);
+            addBox(`window-sill-${side}`, 0.05, 0.035, 1.3, side * 0.685, 1.0, -0.15, softTouch);
+            addCylinder(
+                `window-sill-roll-${side}`,
+                0.056,
+                0.056,
+                1.32,
+                12,
+                side * 0.682,
+                1.002,
+                -0.15,
+                softTouch,
+                [Math.PI / 2, 0, 0],
+            );
+            addBox(`b-pillar-trim-${side}`, 0.05, 0.42, 0.07, side * 0.672, 1.19, -0.7, softTouch);
+        }
+        const mirror = new TransformNode("rear-view-mirror", this.scene);
+        mirror.parent = this.cockpitGroup;
+        mirror.position.set(-0.24, 1.365, 0.4);
+        mirror.rotation.set(-0.18, 0.06, 0);
+        addBox("rear-view-mirror-housing", 0.15, 0.042, 0.02, 0, 0, 0, piano, mirror);
+        const mirrorGlass = this.createPanel(
+            "rear-view-mirror-glass",
+            0.13,
+            0.03,
+            mirrorMaterial,
+            mirror,
+        );
+        mirrorGlass.position.set(0, 0, -0.0115);
+        addBox(
+            "rear-view-stem",
+            0.012,
+            0.07,
+            0.012,
+            0,
+            0.05,
+            0.03,
+            softTouch,
+            mirror,
+            [0.55, 0, 0],
+        );
+
+        // Door panels with armrests, handles, speakers and ambient line.
+        for (const side of [-1, 1]) {
+            addBox(`door-card-${side}`, 0.04, 0.68, 1.2, side * 0.706, 0.6, -0.18, leather);
+            addBox(
+                `door-card-upper-${side}`,
+                0.046,
+                0.11,
+                1.22,
+                side * 0.703,
+                0.955,
+                -0.18,
+                softTouch,
+            );
+            addBox(`door-card-insert-${side}`, 0.02, 0.24, 0.9, side * 0.69, 0.74, -0.2, softTouch);
+            addCylinder(
+                `door-armrest-${side}`,
+                0.07,
+                0.07,
+                0.54,
+                16,
+                side * 0.636,
+                0.8,
+                -0.22,
+                softTouch,
+                [Math.PI / 2, 0, 0],
+            );
+            addBox(`door-handle-pocket-${side}`, 0.024, 0.05, 0.17, side * 0.684, 0.9, 0.14, piano);
+            addBox(`door-handle-${side}`, 0.018, 0.018, 0.13, side * 0.671, 0.908, 0.14, satin);
+            addTorus(
+                `door-speaker-ring-${side}`,
+                0.158,
                 0.012,
-                x + 0.16,
-                0.82,
-                -0.73,
-                softTrim,
-            ).rotation.z = 0.08;
+                24,
+                side * 0.682,
+                0.585,
+                -0.28,
+                satin,
+                [0, 0, Math.PI / 2],
+            );
+            addCylinder(
+                `door-speaker-${side}`,
+                0.142,
+                0.142,
+                0.012,
+                24,
+                side * 0.692,
+                0.585,
+                -0.28,
+                grilleMaterial,
+                [0, 0, Math.PI / 2],
+            );
+            addBox(
+                `door-ambient-${side}`,
+                0.008,
+                0.006,
+                1.05,
+                side * 0.683,
+                0.872,
+                -0.16,
+                ambientStripMaterial,
+            );
+            addBox(`door-trim-${side}`, 0.01, 0.012, 1.06, side * 0.686, 0.86, -0.16, satin);
+            addBox(`door-top-trim-${side}`, 0.012, 0.008, 1.24, side * 0.674, 0.992, -0.15, satin);
+            addBox(
+                `door-top-stitch-${side}`,
+                0.006,
+                0.005,
+                1.22,
+                side * 0.681,
+                0.94,
+                -0.18,
+                stitchThread,
+            );
+            addBox(
+                `door-stitch-${side}`,
+                0.006,
+                0.005,
+                1.08,
+                side * 0.683,
+                0.918,
+                -0.18,
+                stitchThread,
+            );
         }
 
+        // Front seats with sculpted cushions, bolsters, headrests and plaid inserts.
         const plaidTexture = new DynamicTexture(
             "golf-plaid",
             { width: 256, height: 256 },
@@ -2419,118 +3118,332 @@ export class VehicleRenderer {
         plaidMaterial.roughness = 0.92;
         plaidMaterial.environmentIntensity = 0.9;
         plaidMaterial.maxSimultaneousLights = 8;
-        for (const x of [-0.36, 0.42]) {
-            const centre = addBox(
-                "seat-plaid-panel",
-                0.32,
-                0.4,
-                0.012,
-                x,
-                0.74,
-                -0.625,
-                plaidMaterial,
+        for (const [label, x] of [
+            ["driver", -0.36],
+            ["passenger", 0.42],
+        ] as Array<[string, number]>) {
+            const seatBase = new TransformNode(`${label}-seat-base-node`, this.scene);
+            seatBase.parent = this.cockpitGroup;
+            seatBase.position.set(x, 0.47, -0.34);
+            addSphere(
+                `${label}-seat-cushion`,
+                0,
+                0.02,
+                0,
+                [0.49, 0.15, 0.52],
+                seatMaterial,
+                seatBase,
             );
-            centre.rotation.x = 0.12;
-            addBox("seat-plaid-cushion", 0.32, 0.012, 0.36, x, 0.532, -0.35, plaidMaterial);
+            for (const side of [-1, 1]) {
+                addCylinder(
+                    `${label}-seat-cushion-bolster-${side}`,
+                    0.1,
+                    0.09,
+                    0.44,
+                    14,
+                    side * 0.225,
+                    0.045,
+                    0.02,
+                    seatMaterial,
+                    [Math.PI / 2, 0, 0],
+                    seatBase,
+                );
+            }
+            addBox(
+                `${label}-seat-plaid-cushion`,
+                0.3,
+                0.012,
+                0.34,
+                0,
+                0.066,
+                -0.02,
+                plaidMaterial,
+                seatBase,
+            );
+            addBox(`${label}-seat-rail-left`, 0.04, 0.04, 0.46, -0.2, 0.02, 0, satin, seatBase);
+            addBox(`${label}-seat-rail-right`, 0.04, 0.04, 0.46, 0.2, 0.02, 0, satin, seatBase);
+
+            const seatBack = new TransformNode(`${label}-seat-back-node`, this.scene);
+            seatBack.parent = this.cockpitGroup;
+            seatBack.position.set(x, 0.78, -0.68);
+            seatBack.rotation.x = -0.14;
+            addBox(`${label}-seat-back-core`, 0.4, 0.54, 0.1, 0, 0, 0, seatMaterial, seatBack);
+            for (const side of [-1, 1]) {
+                addCylinder(
+                    `${label}-seat-back-bolster-${side}`,
+                    0.105,
+                    0.095,
+                    0.56,
+                    14,
+                    side * 0.215,
+                    0.0,
+                    0.01,
+                    seatMaterial,
+                    undefined,
+                    seatBack,
+                );
+            }
+            addBox(
+                `${label}-seat-plaid-panel`,
+                0.3,
+                0.42,
+                0.014,
+                0,
+                0,
+                0.052,
+                plaidMaterial,
+                seatBack,
+            );
+            addBox(
+                `${label}-seat-stitch-left`,
+                0.006,
+                0.42,
+                0.012,
+                -0.162,
+                0,
+                0.058,
+                stitchThread,
+                seatBack,
+            );
+            addBox(
+                `${label}-seat-stitch-right`,
+                0.006,
+                0.42,
+                0.012,
+                0.162,
+                0,
+                0.058,
+                stitchThread,
+                seatBack,
+            );
+            addSphere(
+                `${label}-headrest`,
+                0,
+                0.36,
+                -0.015,
+                [0.27, 0.2, 0.12],
+                seatMaterial,
+                seatBack,
+            );
+            addBox(
+                `${label}-headrest-plaid`,
+                0.15,
+                0.12,
+                0.008,
+                0,
+                0.36,
+                0.046,
+                plaidMaterial,
+                seatBack,
+            );
+            for (const side of [-1, 1]) {
+                addCylinder(
+                    `${label}-headrest-post-${side}`,
+                    0.014,
+                    0.014,
+                    0.1,
+                    10,
+                    side * 0.07,
+                    0.255,
+                    -0.02,
+                    satin,
+                    undefined,
+                    seatBack,
+                );
+            }
+            addBox(
+                `${label}-seatbelt`,
+                0.045,
+                0.52,
+                0.012,
+                x + 0.15,
+                0.82,
+                -0.72,
+                softTouch,
+                this.cockpitGroup,
+                [-0.14, 0, 0.07],
+            );
         }
 
+        // Rear bench silhouette behind the front seats.
+        addBox("rear-bench", 1.06, 0.14, 0.48, 0.03, 0.5, -1.08, seatMaterial);
+        addBox(
+            "rear-bench-back",
+            1.02,
+            0.44,
+            0.12,
+            0.03,
+            0.78,
+            -1.35,
+            seatMaterial,
+            this.cockpitGroup,
+            [0.16, 0, 0],
+        );
+        for (const side of [-1, 1]) {
+            addSphere(
+                "rear-headrest",
+                0.03 + side * 0.27,
+                1.04,
+                -1.33,
+                [0.25, 0.19, 0.11],
+                seatMaterial,
+            );
+        }
+
+        // Steering wheel: thick stitched rim, three spokes, hub, buttons, column and stalks.
         const wheelPivot = new TransformNode("steering-pivot", this.scene);
         wheelPivot.parent = this.cockpitGroup;
-        wheelPivot.position.set(-0.36, 0.9, 0.34);
-        wheelPivot.rotation.x = -0.42;
+        wheelPivot.position.set(-0.36, 0.875, 0.36);
+        wheelPivot.rotation.x = -0.34;
         const steeringSpin = new TransformNode("steering-spin", this.scene);
         steeringSpin.parent = wheelPivot;
         this.steeringSpinNode = steeringSpin;
-        const column = CreateCylinder(
-            "steering-column",
-            { diameter: 0.05, height: 0.3, tessellation: 14 },
-            this.scene,
-        );
-        column.rotation.x = Math.PI / 2;
-        column.position.set(-0.36, 0.86, 0.47);
-        column.material = softTrim;
-        column.parent = this.cockpitGroup;
-        column.isPickable = false;
-        const wheel = CreateTorus(
+        addTorus(
             "steering-wheel",
-            { diameter: 0.36, thickness: 0.042, tessellation: 48 },
-            this.scene,
+            0.37,
+            0.046,
+            44,
+            0,
+            0,
+            0,
+            wheelLeather,
+            [Math.PI / 2, 0, 0],
+            steeringSpin,
         );
-        wheel.rotation.x = Math.PI / 2;
-        wheel.material = wheelLeather;
-        wheel.parent = steeringSpin;
-        wheel.isPickable = false;
-        const rimStitch = CreateTorus(
+        addTorus(
             "steering-rim-stitch",
-            { diameter: 0.363, thickness: 0.007, tessellation: 48 },
-            this.scene,
+            0.388,
+            0.004,
+            44,
+            0,
+            0,
+            -0.0215,
+            stitchThread,
+            [Math.PI / 2, 0, 0],
+            steeringSpin,
         );
-        rimStitch.rotation.x = Math.PI / 2;
-        rimStitch.position.z = 0.022;
-        rimStitch.material = stitchMaterial;
-        rimStitch.parent = steeringSpin;
-        rimStitch.isPickable = false;
-        for (const angle of [0.04, Math.PI - 0.04, Math.PI * 1.5]) {
-            const spoke = CreateCylinder(
-                "steering-spoke",
-                { diameter: 0.026, height: 0.145, tessellation: 12 },
-                this.scene,
-            );
-            spoke.rotation.z = angle - Math.PI / 2;
-            spoke.position.set(Math.cos(angle) * 0.085, Math.sin(angle) * 0.085, 0.004);
-            spoke.material = brushedMetal;
-            spoke.parent = steeringSpin;
-            spoke.isPickable = false;
-        }
-        const hub = CreateCylinder(
-            "steering-hub",
-            { diameter: 0.112, height: 0.048, tessellation: 28 },
-            this.scene,
-        );
-        hub.rotation.x = Math.PI / 2;
-        hub.material = wheelLeather;
-        hub.parent = steeringSpin;
-        hub.isPickable = false;
-        const hubBadge = CreateCylinder(
-            "steering-badge",
-            { diameter: 0.05, height: 0.008, tessellation: 24 },
-            this.scene,
-        );
-        hubBadge.rotation.x = Math.PI / 2;
-        hubBadge.position.z = 0.026;
-        hubBadge.material = brushedMetal;
-        hubBadge.parent = steeringSpin;
-        hubBadge.isPickable = false;
-        for (const side of [-1, 1]) {
+        for (const angle of [0.02, Math.PI - 0.02, Math.PI * 1.5]) {
             addBox(
-                "steering-horn",
-                0.035,
-                0.026,
-                0.012,
-                -0.36 + side * 0.048,
-                0.878,
-                0.31,
-                softTrim,
+                "steering-spoke",
+                0.036,
+                0.135,
+                0.02,
+                Math.cos(angle) * 0.105,
+                Math.sin(angle) * 0.105,
+                -0.006,
+                softTouch,
+                steeringSpin,
+                [0, 0, angle - Math.PI / 2],
+            );
+            addBox(
+                "steering-spoke-trim",
+                0.018,
+                0.1,
+                0.006,
+                Math.cos(angle) * 0.1,
+                Math.sin(angle) * 0.1,
+                -0.019,
+                satin,
+                steeringSpin,
+                [0, 0, angle - Math.PI / 2],
             );
         }
-        const columnShroud = CreateCylinder(
-            "steering-shroud",
-            { diameterTop: 0.06, diameterBottom: 0.115, height: 0.26, tessellation: 18 },
-            this.scene,
+        addCylinder(
+            "steering-hub",
+            0.12,
+            0.12,
+            0.04,
+            28,
+            0,
+            0,
+            0,
+            wheelLeather,
+            [Math.PI / 2, 0, 0],
+            steeringSpin,
         );
-        columnShroud.rotation.x = Math.PI / 2;
-        columnShroud.position.set(-0.36, 0.845, 0.465);
-        columnShroud.material = softTrim;
-        columnShroud.parent = this.cockpitGroup;
-        columnShroud.isPickable = false;
-        addBox("stalk-left", 0.13, 0.018, 0.02, -0.48, 0.875, 0.42, softTrim);
-        addBox("stalk-left-cap", 0.018, 0.028, 0.028, -0.545, 0.875, 0.42, brushedMetal);
-        addBox("stalk-right", 0.11, 0.018, 0.02, -0.24, 0.845, 0.42, softTrim);
-        addBox("stalk-right-cap", 0.018, 0.028, 0.028, -0.188, 0.845, 0.42, brushedMetal);
+        addCylinder(
+            "steering-hub-face",
+            0.092,
+            0.092,
+            0.012,
+            28,
+            0,
+            0,
+            -0.024,
+            piano,
+            [Math.PI / 2, 0, 0],
+            steeringSpin,
+        );
+        addTorus(
+            "steering-badge-ring",
+            0.05,
+            0.006,
+            24,
+            0,
+            0,
+            -0.031,
+            chrome,
+            [Math.PI / 2, 0, 0],
+            steeringSpin,
+        );
+        addCylinder(
+            "steering-badge",
+            0.04,
+            0.04,
+            0.006,
+            24,
+            0,
+            0,
+            -0.033,
+            satin,
+            [Math.PI / 2, 0, 0],
+            steeringSpin,
+        );
+        for (const side of [-1, 1]) {
+            for (const vertical of [-1, 1]) {
+                addBox(
+                    "steering-button",
+                    0.026,
+                    0.011,
+                    0.008,
+                    side * 0.074,
+                    vertical * 0.013,
+                    -0.018,
+                    piano,
+                    steeringSpin,
+                );
+            }
+        }
+        addCylinder("steering-column", 0.05, 0.05, 0.26, 14, -0.36, 0.878, 0.5, softTouch, [
+            Math.PI / 2,
+            0,
+            0,
+        ]);
+        addCylinder("steering-shroud", 0.075, 0.115, 0.24, 18, -0.36, 0.878, 0.5, softTouch, [
+            Math.PI / 2,
+            0,
+            0,
+        ]);
+        addBox("stalk-left", 0.14, 0.016, 0.018, -0.48, 0.888, 0.44, softTouch);
+        addBox("stalk-left-cap", 0.022, 0.028, 0.028, -0.555, 0.888, 0.44, satin);
+        addBox("stalk-right", 0.12, 0.016, 0.018, -0.24, 0.852, 0.44, softTouch);
+        addBox("stalk-right-cap", 0.022, 0.028, 0.028, -0.185, 0.852, 0.44, satin);
 
+        // Gear lever, boot, stitched knob with shift pattern.
+        addCylinder(
+            "gear-boot-ring",
+            0.135,
+            0.135,
+            0.012,
+            24,
+            this.leverBase.x,
+            this.leverBase.y - 0.1,
+            this.leverBase.z,
+            satin,
+        );
         const leverBoot = CreateCylinder(
             "gear-boot",
-            { diameterTop: 0.058, diameterBottom: 0.15, height: 0.11, tessellation: 16 },
+            { diameterTop: 0.056, diameterBottom: 0.15, height: 0.11, tessellation: 18 },
             this.scene,
         );
         leverBoot.position.set(this.leverBase.x, this.leverBase.y - 0.045, this.leverBase.z);
@@ -2538,13 +3451,13 @@ export class VehicleRenderer {
         leverBoot.parent = this.cockpitGroup;
         const arm = CreateCylinder(
             "gear-lever-arm",
-            { diameter: 0.022, height: 1, tessellation: 10 },
+            { diameter: 0.022, height: 1, tessellation: 12 },
             this.scene,
         );
-        arm.material = brushedMetal;
+        arm.material = satin;
         arm.parent = this.cockpitGroup;
         arm.isPickable = false;
-        const knob = CreateSphere("gear-knob", { diameter: 0.07, segments: 18 }, this.scene);
+        const knob = CreateSphere("gear-knob", { diameter: 0.07, segments: 20 }, this.scene);
         knob.material = leather;
         knob.parent = this.cockpitGroup;
         knob.isPickable = false;
@@ -2554,9 +3467,58 @@ export class VehicleRenderer {
             this.scene,
         );
         knobCollar.position.y = -0.035;
-        knobCollar.material = brushedMetal;
+        knobCollar.material = satin;
         knobCollar.parent = knob;
         knobCollar.isPickable = false;
+        const shiftPatternTexture = new DynamicTexture(
+            "gear-shift-pattern-texture",
+            { width: 128, height: 128 },
+            this.scene,
+            true,
+        );
+        const shiftContext =
+            shiftPatternTexture.getContext() as unknown as CanvasRenderingContext2D;
+        shiftContext.fillStyle = "#101214";
+        shiftContext.fillRect(0, 0, 128, 128);
+        shiftContext.strokeStyle = "#c9b690";
+        shiftContext.fillStyle = "#c9b690";
+        shiftContext.lineWidth = 5;
+        shiftContext.beginPath();
+        shiftContext.moveTo(28, 34);
+        shiftContext.lineTo(28, 96);
+        shiftContext.moveTo(64, 34);
+        shiftContext.lineTo(64, 96);
+        shiftContext.moveTo(100, 34);
+        shiftContext.lineTo(100, 96);
+        shiftContext.moveTo(28, 65);
+        shiftContext.lineTo(100, 65);
+        shiftContext.stroke();
+        shiftContext.font = '700 20px "Noto Sans"';
+        shiftContext.textAlign = "center";
+        shiftContext.textBaseline = "middle";
+        shiftContext.fillText("1", 28, 22);
+        shiftContext.fillText("3", 64, 22);
+        shiftContext.fillText("5", 100, 22);
+        shiftContext.fillText("2", 28, 108);
+        shiftContext.fillText("4", 64, 108);
+        shiftContext.fillText("6", 100, 108);
+        shiftPatternTexture.update(false);
+        const shiftPatternMaterial = new StandardMaterial("gear-shift-pattern", this.scene);
+        shiftPatternMaterial.diffuseTexture = shiftPatternTexture;
+        shiftPatternMaterial.emissiveTexture = shiftPatternTexture;
+        shiftPatternMaterial.emissiveColor = new Color3(0.4, 0.37, 0.31);
+        shiftPatternMaterial.specularColor = Color3.Black();
+        shiftPatternMaterial.backFaceCulling = false;
+        const shiftPattern = CreatePlane(
+            "gear-shift-pattern-cap",
+            { width: 0.038, height: 0.038 },
+            this.scene,
+        );
+        shiftPattern.rotation.x = -Math.PI / 2;
+        shiftPattern.position.y = 0.0355;
+        shiftPattern.material = shiftPatternMaterial;
+        shiftPattern.parent = knob;
+        shiftPattern.isPickable = false;
 
         const handbrakePivot = new TransformNode("handbrake-pivot", this.scene);
         handbrakePivot.parent = this.cockpitGroup;
@@ -2565,7 +3527,7 @@ export class VehicleRenderer {
         this.handbrakePivot = handbrakePivot;
         const handbrakeBoot = CreateCylinder(
             "handbrake-boot",
-            { diameterTop: 0.03, diameterBottom: 0.09, height: 0.07, tessellation: 14 },
+            { diameterTop: 0.03, diameterBottom: 0.09, height: 0.07, tessellation: 16 },
             this.scene,
         );
         handbrakeBoot.position.y = 0.02;
@@ -2578,16 +3540,16 @@ export class VehicleRenderer {
             this.scene,
         );
         handbrakeShaft.position.y = 0.11;
-        handbrakeShaft.material = brushedMetal;
+        handbrakeShaft.material = satin;
         handbrakeShaft.parent = handbrakePivot;
         handbrakeShaft.isPickable = false;
         const handbrakeGrip = CreateCylinder(
             "handbrake-grip",
-            { diameterTop: 0.026, diameterBottom: 0.033, height: 0.11, tessellation: 16 },
+            { diameterTop: 0.026, diameterBottom: 0.034, height: 0.11, tessellation: 18 },
             this.scene,
         );
         handbrakeGrip.position.y = 0.215;
-        handbrakeGrip.material = rubber;
+        handbrakeGrip.material = leather;
         handbrakeGrip.parent = handbrakePivot;
         handbrakeGrip.isPickable = false;
         const handbrakeButton = CreateCylinder(
@@ -2600,12 +3562,13 @@ export class VehicleRenderer {
         handbrakeButton.parent = handbrakePivot;
         handbrakeButton.isPickable = false;
 
-        const pedalPositions: Array<[string, number, PBRMaterial | StandardMaterial]> = [
-            ["clutch", -0.55, brushedMetal],
-            ["brake", -0.44, brushedMetal],
-            ["throttle", -0.33, brushedMetal],
+        // Pedals (kept at the original mount points so travel animation still reads).
+        const pedalPositions: Array<[string, number]> = [
+            ["clutch", -0.55],
+            ["brake", -0.44],
+            ["throttle", -0.33],
         ];
-        for (const [name, x, material] of pedalPositions) {
+        for (const [name, x] of pedalPositions) {
             const pedal = CreateBox(
                 `pedal-${name}`,
                 { width: 0.078, height: 0.135, depth: 0.026 },
@@ -2613,7 +3576,7 @@ export class VehicleRenderer {
             );
             pedal.position.set(x, 0.29, 0.42);
             pedal.rotation.x = -0.35;
-            pedal.material = material;
+            pedal.material = satin;
             pedal.parent = this.cockpitGroup;
             pedal.isPickable = false;
             for (const offset of [-0.036, 0, 0.036]) {
@@ -2637,7 +3600,7 @@ export class VehicleRenderer {
         deadPedal.position.set(-0.65, 0.31, 0.44);
         deadPedal.rotation.x = -0.35;
         deadPedal.rotation.z = 0.12;
-        deadPedal.material = brushedMetal;
+        deadPedal.material = satin;
         deadPedal.parent = this.cockpitGroup;
         deadPedal.isPickable = false;
         for (const offset of [-0.045, 0, 0.045]) {
@@ -2652,7 +3615,19 @@ export class VehicleRenderer {
             grip.isPickable = false;
         }
 
-        // Even fill so the cabin reads without the sun (which is blocked by the roof).
+        // Warm cabin fill so the sculpted surfaces read without the sun (excluded from cockpit).
+        const cabinLamp = new PointLight(
+            "cockpit-ambient",
+            new Vector3(-0.16, 1.12, 0.1),
+            this.scene,
+        );
+        cabinLamp.parent = this.cockpitGroup;
+        cabinLamp.diffuse = new Color3(1, 0.86, 0.7);
+        cabinLamp.specular = new Color3(1, 0.84, 0.66);
+        cabinLamp.intensity = 0.85;
+        cabinLamp.range = 3.2;
+        this.cockpitLight = cabinLamp;
+
         const cockpitFill = new DirectionalLight(
             "cockpit-fill",
             new Vector3(0.25, -0.9, 0.3),
@@ -2660,7 +3635,7 @@ export class VehicleRenderer {
         );
         cockpitFill.diffuse = new Color3(1, 0.94, 0.86);
         cockpitFill.specular = new Color3(0.5, 0.47, 0.42);
-        cockpitFill.intensity = 1.6;
+        cockpitFill.intensity = 1.4;
         cockpitFill.includedOnlyMeshes = this.cockpitGroup.getChildMeshes();
     }
 
@@ -2689,7 +3664,7 @@ export class VehicleRenderer {
             0,
         ];
         const indices = [0, 1, 2, 0, 2, 3];
-        const uvs = [0, 1, 1, 1, 1, 0, 0, 0];
+        const uvs = [0, 0, 1, 0, 1, 1, 0, 1];
         const normals: number[] = [];
         VertexData.ComputeNormals(positions, indices, normals);
         const vertexData = new VertexData();

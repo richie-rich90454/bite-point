@@ -20,7 +20,7 @@ export class CockpitController {
     private chasePosition: Vector3 | null = null;
     private showcaseOrbit = false;
     private showcaseAngle = 0;
-    private readonly eyeLocal = new Vector3(-0.36, 1.27, -0.14);
+    private readonly eyeLocal = new Vector3(-0.36, 1.26, -0.28);
     private readonly hoodLocal = new Vector3(0, 1.14, 1.55);
     private readonly forward = new Vector3(0, 0, 1);
 
@@ -98,11 +98,11 @@ export class CockpitController {
         if (this.mode === "exterior") {
             if (this.showcaseOrbit) {
                 this.showcaseAngle += dt * 0.16;
-                const radius = 5.6;
+                const radius = 8.2;
                 const desired = carPosition.add(
                     new Vector3(
                         Math.sin(this.showcaseAngle) * radius,
-                        1.95,
+                        1.75,
                         Math.cos(this.showcaseAngle) * radius,
                     ),
                 );
@@ -157,11 +157,12 @@ export class CockpitController {
                     Matrix.RotationAxis(carUp, yaw),
                 ).normalize();
             }
-            if (this.lookPitchSmooth !== 0) {
+            const pitch = this.lookPitchSmooth - 0.18;
+            if (pitch !== 0) {
                 const right = Vector3.Cross(carUp, direction).normalize();
                 direction = Vector3.TransformNormal(
                     direction,
-                    Matrix.RotationAxis(right, -this.lookPitchSmooth),
+                    Matrix.RotationAxis(right, -pitch),
                 ).normalize();
             }
         }
