@@ -11,9 +11,9 @@ import {
     CreateRibbon,
     CreateSphere,
     CreateTorus,
-    DefaultRenderingPipeline,
     DirectionalLight,
     DynamicTexture,
+    HemisphericLight,
     ImportMeshAsync,
     MotionBlurPostProcess,
     Mesh,
@@ -29,7 +29,6 @@ import {
     VertexData,
 } from "./babylon";
 import type { RenderBackend, RenderEngineBundle } from "./EngineFactory";
-import { ColorCurves } from "@babylonjs/core/Materials/colorCurves";
 import type { VehicleConfig } from "../simulation/config/VehicleConfig";
 import type { VehicleRenderState } from "../simulation/vehicle/VehicleTypes";
 import type { RoadContactProvider } from "../simulation/road/RoadContactProvider";
@@ -37,6 +36,8 @@ import type { WorldGenerator } from "../simulation/world/WorldGenerator";
 import type { UserSettings } from "../settings/SettingsRepository";
 import { DEFAULT_CAR_MODEL_ID, resolveCarModel, type CarModelDefinition } from "./CarModels";
 import { CockpitController, type CameraMode } from "./CockpitController";
+import { RenderEffects } from "./RenderEffects";
+import { getAtmospherePreset } from "./world/MapAtmosphere";
 import { EnvironmentBuilder } from "./EnvironmentBuilder";
 import { WorldStreamer } from "./WorldStreamer";
 import { CityStreamer } from "./world/CityStreamer";
@@ -59,7 +60,7 @@ export class VehicleRenderer {
     private speedoMaxKph: number;
     private adaptiveLevel = 0;
     private lastSettings: UserSettings;
-    private pipeline: DefaultRenderingPipeline | null = null;
+    private effects: RenderEffects | null = null;
     private motionBlur: MotionBlurPostProcess | null = null;
     private readonly carRoot: TransformNode;
     private readonly exteriorCabin: TransformNode;
@@ -139,19 +140,11 @@ export class VehicleRenderer {
         imageProcessing.toneMappingEnabled = true;
         imageProcessing.toneMappingType = 1;
         imageProcessing.exposure = 1.04;
-        imageProcessing.contrast = 1.18;
+        imageProcessing.contrast = 1.14;
         imageProcessing.vignetteEnabled = true;
-        imageProcessing.vignetteWeight = 2.6;
+        imageProcessing.vignetteWeight = 2.1;
         imageProcessing.vignetteStretch = 0.25;
         imageProcessing.vignetteColor = new Color4(0.015, 0.02, 0.03, 1);
-        imageProcessing.colorCurvesEnabled = true;
-        const curves = new ColorCurves();
-        curves.globalSaturation = 7;
-        curves.highlightsDensity = 5;
-        curves.highlightsHue = 38;
-        curves.shadowsDensity = -5;
-        curves.shadowsHue = 214;
-        imageProcessing.colorCurves = curves;
 
         this.environment = new EnvironmentBuilder(this.scene, road);
         this.worldStreamer = world
@@ -195,22 +188,7 @@ export class VehicleRenderer {
             .find((node) => node.name === "wiper-pivot") as TransformNode;
 
         this.cockpit = new CockpitController(this.scene, this.carRoot, this.config);
-        this.pipeline = new DefaultRenderingPipeline("post-pipeline", true, this.scene, [
-            this.cockpit.camera,
-        ]);
-        this.pipeline.fxaaEnabled = true;
-        this.pipeline.bloomEnabled = true;
-        this.pipeline.bloomThreshold = 0.88;
-        this.pipeline.bloomWeight = 0.16;
-        this.pipeline.bloomKernel = 48;
-        this.pipeline.sharpenEnabled = true;
-        this.pipeline.sharpen.edgeAmount = 0.14;
-        this.pipeline.sharpen.colorAmount = 1;
-        this.pipeline.chromaticAberrationEnabled = true;
-        this.pipeline.chromaticAberration.aberrationAmount = 5;
-        this.pipeline.grainEnabled = true;
-        this.pipeline.grain.intensity = 2;
-        this.pipeline.imageProcessingEnabled = true;
+        this.effects = new RenderEffects(this.scene, this.cockpit.camera, this.renderBackend);
         this.applySettings(settings);
         this.setCameraMode("cockpit");
         this.resizeHandler = () => this.engine.resize();
@@ -229,6 +207,38 @@ export class VehicleRenderer {
               : "Exterior";
     }
 
+    applyMapAtmosphere(mapId: string, theme?: string): void {
+        const preset = getAtmospherePreset(mapId, theme);
+        this.scene.clearColor = Color4.FromHexString(preset.clearColor);
+        this.scene.fogMode = Scene.FOGMODE_EXP2;
+        this.scene.fogDensity = preset.fogDensity;
+        this.scene.fogColor = Color3.FromHexString(preset.fogColor);
+        this.scene.environmentIntensity = preset.environmentIntensity;
+        const sun = this.scene.getLightByName("sun") as DirectionalLight | null;
+        if (sun) {
+            sun.direction.set(...preset.sunDirection);
+            sun.diffuse = Color3.FromHexString(preset.sunColor);
+            sun.specular = Color3.FromHexString(preset.sunColor);
+            sun.intensity = preset.sunIntensity;
+        }
+        const ambient = this.scene.getLightByName("sky-light") as HemisphericLight | null;
+        if (ambient) {
+            ambient.diffuse = Color3.FromHexString(preset.ambientColor);
+            ambient.groundColor = Color3.FromHexString(preset.ambientGround);
+            ambient.intensity = preset.ambientIntensity;
+        }
+        const imageProcessing = this.scene.imageProcessingConfiguration;
+        imageProcessing.exposure = preset.exposure;
+        imageProcessing.contrast = preset.contrast;
+        imageProcessing.vignetteWeight = preset.vignetteWeight;
+        const skyMaterial = this.scene.getMaterialByName("photographic-sky-material") as {
+            reflectionTexture?: Texture | null;
+        } | null;
+        if (skyMaterial?.reflectionTexture) {
+            skyMaterial.reflectionTexture.level = preset.skyLevel;
+        }
+    }
+
     applySettings(settings: UserSettings): void {
         this.lastSettings = settings;
         const adaptiveScale = this.adaptiveLevel === 0 ? 1 : this.adaptiveLevel === 1 ? 0.82 : 0.65;
@@ -237,16 +247,7 @@ export class VehicleRenderer {
             1 / (pixelRatio * settings.renderScale * adaptiveScale),
         );
         this.scene.shadowsEnabled = settings.shadows && this.adaptiveLevel < 2;
-        if (this.pipeline) {
-            this.pipeline.bloomEnabled =
-                settings.bloom && settings.quality !== "low" && this.adaptiveLevel < 2;
-            this.pipeline.fxaaEnabled = true;
-            this.pipeline.samples = settings.quality === "high" && this.adaptiveLevel === 0 ? 4 : 1;
-            this.pipeline.chromaticAberrationEnabled =
-                settings.quality === "high" && this.adaptiveLevel === 0;
-            this.pipeline.grainEnabled = settings.quality !== "low";
-            this.pipeline.sharpenEnabled = settings.quality !== "low" && this.adaptiveLevel < 2;
-        }
+        this.effects?.apply(settings, this.adaptiveLevel);
         this.applyMotionBlur(
             settings.motionBlur && settings.quality !== "low" && this.adaptiveLevel < 2,
         );
@@ -545,6 +546,8 @@ export class VehicleRenderer {
         window.removeEventListener("resize", this.resizeHandler);
         this.worldStreamer?.dispose();
         this.cityStreamer?.dispose();
+        this.effects?.dispose();
+        this.effects = null;
         this.cockpit.dispose();
         this.scene.dispose();
         this.engine.dispose();

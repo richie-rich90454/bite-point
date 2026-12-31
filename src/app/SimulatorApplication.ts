@@ -151,6 +151,7 @@ export class SimulatorApplication {
             this.road.setCityGrid(null);
             this.renderer.setWorldMode(this.selectedMap.kind === "endless" ? "endless" : "legacy");
         }
+        this.renderer.applyMapAtmosphere(this.selectedMap.id);
         const previewStart = this.previewStartFor(this.selectedMap);
         const initialScenario = this.selectedMap.kind === "endless" ? "endless" : "free-drive";
         this.scenarios.start(initialScenario, this.simulation, {
@@ -557,6 +558,7 @@ export class SimulatorApplication {
         this.renderer.setWorld(endless && !grid ? this.world : null);
         this.renderer.setCitySeed(map.seed);
         this.renderer.setWorldMode(grid ? "city" : endless ? "endless" : "legacy");
+        this.renderer.applyMapAtmosphere(map.id);
         this.settingsRepository.save({ selectedMapId: map.id });
         this.ui.updateSettings(this.settingsRepository.current);
         this.ui.showToast(`${map.name} selected.`, "success");
