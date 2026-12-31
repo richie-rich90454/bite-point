@@ -113,6 +113,8 @@ export class VehicleRenderer {
     private disposed = false;
     private readonly resizeHandler: () => void;
     private lastCameraMode: CameraMode = "cockpit";
+    private cockpitScreenTexture: DynamicTexture | null = null;
+    private screenDrawTimer = 1;
     private wetSurface = false;
     private atmosphereSkyLevel = 1;
     readonly renderBackend: RenderBackend;
@@ -586,6 +588,11 @@ export class VehicleRenderer {
         this.updatePedals(state);
         this.updateLights(state);
         this.updateWipers(dt);
+        this.screenDrawTimer += dt;
+        if (this.screenDrawTimer >= 0.08) {
+            this.screenDrawTimer = 0;
+            this.drawCockpitScreen(state);
+        }
 
         this.cockpit.update(state, dt);
         const mode = this.cockpit.mode;
@@ -1773,21 +1780,16 @@ export class VehicleRenderer {
                     const name = material.name.toLowerCase();
                     material.maxSimultaneousLights = 6;
                     if (name.includes(model.paintMaterial.toLowerCase())) {
-                        // Real metallic paint: drop the baked body colour texture so the selected
-                        // paint colour and clearcoat show cleanly.
-                        material.albedoTexture = null;
-                        material.albedoColor = Color3.FromHexString(
-                            this.carPaintColor,
-                        ).toLinearSpace();
-                        material.metallic = 0.12;
-                        material.roughness = 0.45;
+                        // Keep the authored Grab3D body texture (panel lines, badges, trim);
+                        // it gives the car far more detail than a flat colour override.
+                        material.albedoColor = Color3.White();
+                        material.metallic = 0.45;
+                        material.roughness = 0.32;
                         material.clearCoat.isEnabled = true;
-                        material.clearCoat.intensity = 0.4;
-                        material.clearCoat.roughness = 0.1;
+                        material.clearCoat.intensity = 0.8;
+                        material.clearCoat.roughness = 0.08;
                         material.clearCoat.indexOfRefraction = 1.52;
-                        material.environmentIntensity = 0.55;
-                        material.emissiveColor = Color3.Black();
-                        this.importedPaintMaterials.push(material);
+                        material.environmentIntensity = 1.0;
                     } else if (name.includes("window_glass")) {
                         material.albedoColor = new Color3(0.045, 0.06, 0.072);
                         material.metallic = 0.12;
@@ -2150,51 +2152,8 @@ export class VehicleRenderer {
             this.scene,
             true,
         );
-        const screenContext = screenTexture.getContext();
-        const screenGradient = screenContext.createLinearGradient(0, 0, 0, 320);
-        screenGradient.addColorStop(0, "#0c1922");
-        screenGradient.addColorStop(1, "#04090d");
-        screenContext.fillStyle = screenGradient;
-        screenContext.fillRect(0, 0, 512, 320);
-        screenContext.fillStyle = "rgba(110, 170, 195, 0.14)";
-        screenContext.fillRect(0, 0, 512, 44);
-        screenContext.fillStyle = "#e8b04b";
-        screenContext.font = '700 22px "Noto Sans"';
-        screenContext.fillText("BITE POINT", 24, 30);
-        screenContext.fillStyle = "#8ea2ad";
-        screenContext.font = '500 17px "Noto Sans"';
-        screenContext.fillText("21:47", 438, 29);
-        screenContext.strokeStyle = "#c58a3c";
-        screenContext.lineWidth = 6;
-        screenContext.lineJoin = "round";
-        screenContext.beginPath();
-        screenContext.moveTo(48, 268);
-        screenContext.lineTo(96, 210);
-        screenContext.lineTo(166, 226);
-        screenContext.lineTo(236, 158);
-        screenContext.lineTo(318, 184);
-        screenContext.stroke();
-        screenContext.fillStyle = "#f2f5f7";
-        screenContext.beginPath();
-        screenContext.arc(318, 184, 8, 0, Math.PI * 2);
-        screenContext.fill();
-        screenContext.fillStyle = "#dfe9ee";
-        screenContext.font = '600 26px "Noto Sans"';
-        screenContext.fillText("Sport", 344, 92);
-        screenContext.fillStyle = "#7d94a1";
-        screenContext.font = '400 16px "Noto Sans"';
-        screenContext.fillText("Drive mode", 344, 114);
-        screenContext.fillStyle = "#a8bcc7";
-        screenContext.font = '500 18px "Noto Sans"';
-        screenContext.fillText("21.5 C", 356, 158);
-        screenContext.fillText("Trip 128.4 km", 356, 194);
-        screenContext.fillText("Range 412 km", 356, 230);
-        screenContext.fillStyle = "#5fc0df";
-        for (let index = 0; index < 5; index += 1) {
-            const height = 22 + ((index * 29) % 56);
-            screenContext.fillRect(36 + index * 30, 286 - height, 18, height);
-        }
-        screenTexture.update(false);
+        this.cockpitScreenTexture = screenTexture;
+        this.drawCockpitScreen(null);
         screenTexture.hasAlpha = false;
         screenMaterial.diffuseTexture = screenTexture;
         screenMaterial.emissiveTexture = screenTexture;
@@ -3643,6 +3602,189 @@ export class VehicleRenderer {
         cockpitFill.specular = new Color3(0.5, 0.47, 0.42);
         cockpitFill.intensity = 1.4;
         cockpitFill.includedOnlyMeshes = this.cockpitGroup.getChildMeshes();
+    }
+
+    private drawCockpitScreen(state: VehicleRenderState | null): void {
+        const texture = this.cockpitScreenTexture;
+        if (!texture) return;
+        const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
+        const W = 512;
+        const H = 320;
+        const fps = (value: number, fallback = 0): number =>
+            Number.isFinite(value) ? value : fallback;
+        const clamp = (value: number): number => Math.max(0, Math.min(1, value));
+        const rounded = (x: number, y: number, w: number, h: number, r: number): void => {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + w, y, x + w, y + h, radius);
+            ctx.arcTo(x + w, y + h, x, y + h, radius);
+            ctx.arcTo(x, y + h, x, y, radius);
+            ctx.arcTo(x, y, x + w, y, radius);
+            ctx.closePath();
+        };
+        const fillRound = (
+            x: number,
+            y: number,
+            w: number,
+            h: number,
+            r: number,
+            fill: string,
+            stroke?: string,
+        ): void => {
+            rounded(x, y, w, h, r);
+            ctx.fillStyle = fill;
+            ctx.fill();
+            if (stroke) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+        };
+
+        const background = ctx.createLinearGradient(0, 0, 0, H);
+        background.addColorStop(0, "#0c1822");
+        background.addColorStop(1, "#04090d");
+        ctx.fillStyle = background;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = "rgba(95, 170, 205, 0.12)";
+        ctx.fillRect(0, 0, W, 40);
+        ctx.textBaseline = "alphabetic";
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#e8b04b";
+        ctx.font = '700 23px "Noto Sans"';
+        ctx.fillText("BITE POINT", 20, 28);
+
+        // Header status badges, right aligned.
+        const badges: Array<[string, string, string]> = [];
+        if (state?.launchControlActive) badges.push(["Launch", "#ffe4b0", "#3a2910"]);
+        if (state?.handbrake) badges.push(["Handbrake", "#ffd6cd", "#3d1c18"]);
+        if (state?.wheelLocked) badges.push(["Wheel lock", "#ffd6cd", "#3d1c18"]);
+        if (state?.engineRunning ?? false) badges.push(["Engine on", "#b9e8c4", "#12301f"]);
+        else badges.push(["Engine off", "#ddc4be", "#351b17"]);
+        let badgeRight = W - 14;
+        ctx.font = '600 15px "Noto Sans"';
+        for (const [label, color, background] of badges) {
+            const width = Math.ceil(ctx.measureText(label).width) + 14;
+            badgeRight -= width;
+            fillRound(badgeRight, 9, width, 24, 5, background);
+            ctx.fillStyle = color;
+            ctx.textAlign = "left";
+            ctx.fillText(label, badgeRight + 7, 26);
+            badgeRight -= 4;
+        }
+
+        const speed = state ? Math.max(0, fps(state.speedKph)) : 0;
+        const gear = state?.gearLabel ?? "N";
+        const rpm = state ? Math.max(0, fps(state.rpm)) : 0;
+        const redline = this.config.engine.redlineRpm;
+        const rpmScale = Math.max(1000, Math.ceil((redline * 1.1) / 1000) * 1000);
+        const rpmFraction = clamp(rpm / rpmScale);
+        const redlineFraction = clamp(redline / rpmScale);
+
+        // Speed.
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#9fb4c0";
+        ctx.font = '600 15px "Noto Sans"';
+        ctx.fillText("SPEED", 24, 64);
+        const speedText = Math.round(speed).toString();
+        ctx.fillStyle = "#f4f8fa";
+        ctx.font = '700 86px "Noto Sans"';
+        ctx.fillText(speedText, 22, 136);
+        const speedWidth = ctx.measureText(speedText).width;
+        ctx.fillStyle = "#a8bcc8";
+        ctx.font = '600 20px "Noto Sans"';
+        ctx.fillText("km/h", 22 + speedWidth + 10, 133);
+
+        // Gear.
+        fillRound(356, 50, 132, 92, 10, "#0a141c", "#c58a3c");
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#9bb0bc";
+        ctx.font = '600 15px "Noto Sans"';
+        ctx.fillText("GEAR", 422, 72);
+        ctx.fillStyle = "#e8b04b";
+        ctx.font = '700 58px "Noto Sans"';
+        ctx.fillText(gear, 422, 126);
+        ctx.textAlign = "left";
+
+        // RPM bar.
+        ctx.fillStyle = "#9fb4c0";
+        ctx.font = '600 15px "Noto Sans"';
+        ctx.fillText("RPM", 24, 158);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#dce7ee";
+        ctx.font = '600 17px "Noto Sans"';
+        ctx.fillText(`${Math.round(rpm)} rpm`, W - 24, 158);
+        ctx.textAlign = "left";
+        fillRound(24, 165, W - 48, 13, 6, "#16242f");
+        fillRound(
+            24 + (W - 48) * redlineFraction,
+            165,
+            (W - 48) * (1 - redlineFraction),
+            13,
+            6,
+            "rgba(196, 74, 52, 0.35)",
+        );
+        const rpmColor =
+            rpm > redline * 0.92 ? "#ff856e" : rpm > redline * 0.75 ? "#f0b64c" : "#5fc0df";
+        if (rpmFraction > 0) {
+            fillRound(24, 165, Math.max(6, (W - 48) * rpmFraction), 13, 6, rpmColor);
+        }
+
+        // Pedal bars.
+        const pedalRows: Array<[string, number, string]> = [];
+        const clutchMode = state?.clutchMode ? ` ${state.clutchMode}` : "";
+        pedalRows.push([
+            `Clutch${clutchMode}`,
+            state ? clamp(fps(state.clutchPedal)) : 0,
+            "#6fb1ff",
+        ]);
+        pedalRows.push(["Throttle", state ? clamp(fps(state.throttle)) : 0, "#79d68a"]);
+        pedalRows.push(["Brake", state ? clamp(fps(state.brake)) : 0, "#ff7f70"]);
+        let pedalY = 188;
+        for (const [label, value, color] of pedalRows) {
+            ctx.fillStyle = "#a9bcc7";
+            ctx.font = '600 14px "Noto Sans"';
+            ctx.fillText(label, 24, pedalY + 12);
+            fillRound(132, pedalY + 1, 270, 13, 6, "#16242f");
+            if (value > 0.005) {
+                fillRound(132, pedalY + 1, Math.max(6, 270 * value), 13, 6, color);
+            }
+            ctx.textAlign = "right";
+            ctx.fillStyle = value > 0.005 ? "#eef5f8" : "#6f8592";
+            ctx.font = '600 16px "Noto Sans"';
+            ctx.fillText(`${Math.round(value * 100)}%`, W - 24, pedalY + 13);
+            ctx.textAlign = "left";
+            pedalY += 26;
+        }
+
+        // Footer statistics.
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.fillRect(24, 272, W - 48, 1);
+        const steering = state?.steeringInput ?? 0;
+        const steeringText =
+            Math.abs(steering) < 0.02
+                ? "Centre"
+                : `${steering < 0 ? "Left" : "Right"} ${Math.round(Math.abs(steering) * 100)}%`;
+        const stats: Array<[string, string]> = [
+            ["Torque", `${Math.round(fps(state?.engineTorqueNm ?? 0))} Nm`],
+            ["Clutch temp", `${Math.round(fps(state?.clutchTemperatureC ?? 0))} °C`],
+            ["Steering", steeringText],
+            ["Grip", `${fps(state?.sessionSurfaceMu ?? 1, 1).toFixed(2)}`],
+        ];
+        const columnWidth = (W - 48) / stats.length;
+        for (let index = 0; index < stats.length; index += 1) {
+            const x = 24 + index * columnWidth;
+            ctx.fillStyle = "#8fa6b3";
+            ctx.font = '600 11px "Noto Sans"';
+            ctx.fillText(stats[index]![0], x, 287);
+            ctx.fillStyle = "#eef5f8";
+            ctx.font = '600 16px "Noto Sans"';
+            ctx.fillText(stats[index]![1], x, 307);
+        }
+
+        texture.update(false);
     }
 
     private createPanel(
