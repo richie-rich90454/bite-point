@@ -18,7 +18,7 @@ export class CockpitController {
     private lookPitchSmooth = 0;
     private steerLook = 0;
     private chasePosition: Vector3 | null = null;
-    private readonly eyeLocal = new Vector3(-0.35, 1.22, -0.42);
+    private readonly eyeLocal = new Vector3(-0.36, 1.27, -0.14);
     private readonly hoodLocal = new Vector3(0, 1.14, 1.55);
     private readonly forward = new Vector3(0, 0, 1);
 
@@ -92,15 +92,15 @@ export class CockpitController {
             const forward = new Vector3(Math.sin(heading), 0, Math.cos(heading));
             const right = new Vector3(Math.cos(heading), 0, -Math.sin(heading));
             const desired = carPosition
-                .subtract(forward.scale(7.2))
-                .add(right.scale(1.25))
-                .add(new Vector3(0, 2.6, 0));
+                .subtract(forward.scale(6.4))
+                .add(right.scale(0.85))
+                .add(new Vector3(0, 2.25, 0));
             if (!this.chasePosition) this.chasePosition = desired.clone();
             const smoothing = 1 - Math.exp(-5 * dt);
             this.chasePosition = Vector3.Lerp(this.chasePosition, desired, smoothing);
             this.camera.position.copyFrom(this.chasePosition);
             this.camera.upVector.set(0, 1, 0);
-            this.camera.setTarget(carPosition.add(new Vector3(0, 0.85, 0)).add(forward.scale(1.6)));
+            this.camera.setTarget(carPosition.add(new Vector3(0, 0.95, 0)).add(forward.scale(1.4)));
             return;
         }
 
@@ -145,7 +145,7 @@ export class CockpitController {
                 ? this.baseFovDegrees + this.speedFovBoost
                 : this.mode === "hood"
                   ? this.baseFovDegrees + 6 + this.speedFovBoost
-                  : 54;
+                  : 56;
         this.camera.fov = (degrees * Math.PI) / 180;
     }
 
