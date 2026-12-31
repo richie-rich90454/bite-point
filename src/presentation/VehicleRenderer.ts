@@ -108,6 +108,7 @@ export class VehicleRenderer {
     private readonly resizeHandler: () => void;
     private lastCameraMode: CameraMode = "cockpit";
     private wetSurface = false;
+    private atmosphereSkyLevel = 1;
     readonly renderBackend: RenderBackend;
 
     constructor(
@@ -192,6 +193,14 @@ export class VehicleRenderer {
 
         this.cockpit = new CockpitController(this.scene, this.carRoot, this.config);
         this.effects = new RenderEffects(this.scene, this.cockpit.camera, this.renderBackend);
+        this.scene.onReadyObservable.addOnce(() => {
+            const material = this.scene.getMaterialByName("photographic-sky-material") as {
+                reflectionTexture?: Texture | null;
+            } | null;
+            if (material?.reflectionTexture) {
+                material.reflectionTexture.level = this.atmosphereSkyLevel;
+            }
+        });
         this.applySettings(settings);
         this.setCameraMode("cockpit");
         this.resizeHandler = () => this.engine.resize();
@@ -237,6 +246,7 @@ export class VehicleRenderer {
         const skyMaterial = this.scene.getMaterialByName("photographic-sky-material") as {
             reflectionTexture?: Texture | null;
         } | null;
+        this.atmosphereSkyLevel = preset.skyLevel;
         if (skyMaterial?.reflectionTexture) {
             skyMaterial.reflectionTexture.level = preset.skyLevel;
         }
