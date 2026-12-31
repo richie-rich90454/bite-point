@@ -6,6 +6,15 @@ import { readdir, readFile } from "node:fs/promises";
 import { dirname, extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const ALLOWED_LICENSES = new Set([
+    "CC0-1.0",
+    "CC-BY-4.0",
+    "CC-BY-3.0",
+    "OFL-1.1",
+    "Apache-2.0",
+    "MIT",
+]);
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const assetsDir = join(root, "src", "assets");
 const registryPath = join(assetsDir, "assets.json");
@@ -61,6 +70,15 @@ const files = (await walk(assetsDir)).filter((absolute) => {
     return runtimeExtensions.has(extname(absolute).toLowerCase());
 });
 
+for (const entry of entries) {
+    if (!entry.license || !ALLOWED_LICENSES.has(entry.license)) {
+        errors.push(`UNSUPPORTED license: ${entry.path} (${entry.license ?? "missing"})`);
+    }
+    if (!entry.source || !entry.author) {
+        errors.push(`MISSING provenance: ${entry.path}`);
+    }
+}
+
 for (const absolute of files) {
     const path = toRepoPath(absolute);
     seen.add(path);
@@ -69,7 +87,14 @@ for (const absolute of files) {
         errors.push(`MISSING registry entry: ${path}`);
         continue;
     }
-    const actual = sha256(await readFile(absolute));
+    const bytes = await readFile(absolute);
+    if (
+        bytes.subarray(0, 40).toString("utf8").startsWith("version https://git-lfs.github.com/spec")
+    ) {
+        errors.push(`UNRESOLVED Git LFS pointer: ${path} (check out with lfs: true)`);
+        continue;
+    }
+    const actual = sha256(bytes);
     if (entry.sha256 !== actual) {
         errors.push(`SHA-256 mismatch: ${path}\n  registry ${entry.sha256}\n  actual   ${actual}`);
     }
