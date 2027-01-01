@@ -32,7 +32,10 @@ const ROLLING_RESISTANCE: Record<SurfaceKind, number> = {
 export class TerrainProfile {
     private readonly noise: SeededNoise;
 
-    constructor(seed: number) {
+    constructor(
+        seed: number,
+        private readonly mapId = "",
+    ) {
         this.noise = new SeededNoise(seed ^ 0x9e3779b9);
     }
 
@@ -96,21 +99,29 @@ export class TerrainProfile {
             const rise = smoothstep(0, 16, beyond);
             const ridge = smoothstep(28, 100, beyond);
             const noise = this.noise.fbm2(worldX * 0.018, worldY * 0.018);
+            const gentle = this.mapId === "alpine-pass";
+            const sheer = this.mapId === "serpentine-pass";
+            const slope = gentle ? 0.18 : sheer ? 0.52 : 0.34;
+            const ridgeLift = gentle ? 9 : sheer ? 26 : 18;
+            const drop = gentle ? 0.42 : sheer ? 1.05 : 0.8;
             if (lateralM > 0) {
                 return (
                     edgeHeight -
                     SHOULDER_DROP_M +
-                    rise * (4 + beyond * 0.34) +
-                    ridge * 18 +
-                    noise * (2 + beyond * 0.08)
+                    rise * (3 + beyond * slope) +
+                    ridge * ridgeLift +
+                    noise * (1.5 + beyond * (gentle ? 0.04 : 0.08))
                 );
             }
             return (
                 edgeHeight -
                 SHOULDER_DROP_M -
-                smoothstep(6, 52, beyond) * Math.min(50, beyond * 0.8) +
+                smoothstep(6, 52, beyond) * Math.min(52, beyond * drop) +
                 noise * 2
             );
+        }
+        if (theme === "desert") {
+            return base + 0.25 * this.noise.fbm2(worldX * 0.02, worldY * 0.02);
         }
         const noiseAmplitude = Math.min(1, beyond / 25) * 5;
         if (noiseAmplitude === 0) return base;
@@ -127,6 +138,8 @@ function offRoadSurface(theme: string): SurfaceKind {
         case "mountain":
         case "industrial":
         case "tunnel":
+            return "dirt";
+        case "desert":
             return "dirt";
         default:
             return "grass";

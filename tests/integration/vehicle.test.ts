@@ -136,7 +136,7 @@ describe("vehicle integration", () => {
         expect(Number.isFinite(sim.body.state.vx)).toBe(true);
     });
 
-    it("accelerates past two hundred kilometres per hour in sixth", () => {
+    it("accelerates past two hundred kilometers per hour in sixth", () => {
         const sim = makeSimulation();
         startWarm(sim, { gear: 6, y: -114.5 });
         stepFor(sim, 0.2, () => ({ ...baseControls(), throttle: 0, clutchPedal: 1 }));

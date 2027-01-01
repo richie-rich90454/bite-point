@@ -355,7 +355,7 @@ export class InputService {
             this.keyboard.captureNext((code) => {
                 this.pendingRebind = null;
                 if (code === "Escape") {
-                    resolve({ ok: false, action, error: "Rebind cancelled." });
+                    resolve({ ok: false, action, error: "Rebind canceled." });
                     return;
                 }
                 const owner = findBindingOwner(this.bindings, code);

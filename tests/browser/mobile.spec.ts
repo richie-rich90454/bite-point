@@ -32,12 +32,12 @@ test("offers touch driving controls on a phone-sized screen", async ({ page }) =
     await expect(page.locator(".touch-controls")).toBeVisible();
     await expect(page.locator('[data-touch="throttle"]')).toBeVisible();
 
+    const throttle = page.locator('[data-touch="throttle"]');
+    await throttle.dispatchEvent("pointerdown", { pointerId: 2, pointerType: "touch" });
     await page.locator('[data-touch="clutchOut"]').dispatchEvent("pointerdown", {
         pointerId: 1,
         pointerType: "touch",
     });
-    const throttle = page.locator('[data-touch="throttle"]');
-    await throttle.dispatchEvent("pointerdown", { pointerId: 2, pointerType: "touch" });
     await page.waitForTimeout(2600);
     await throttle.dispatchEvent("pointerup", { pointerId: 2, pointerType: "touch" });
     const snapshot = await page.evaluate(() => window.bitePoint!.snapshot());

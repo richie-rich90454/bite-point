@@ -1,0 +1,90 @@
+import type { TelemetrySample } from "../telemetry/TelemetryRecorder";
+import { gearLabel, type VehicleRenderState } from "./VehicleTypes";
+import type { VehicleSimulation } from "./VehicleSimulation";
+
+export function buildRenderState(sim: VehicleSimulation, alpha = 0): VehicleRenderState {
+    const pose = sim.body.interpolated(alpha);
+    const speedMps = Math.hypot(pose.vx, pose.vy);
+    const wheels = sim.wheels.map((wheel, index) => ({
+        omega: wheel.omega,
+        steerAngleRad: index < 2 ? sim.steering.angleRad : 0,
+        normalLoadN: sim.wheelLoads[index]!,
+        slipRatio: wheel.slipRatio,
+        compressionM: sim.wheelCompressions[index]!,
+        longitudinalForceN: wheel.longitudinalForceN,
+    }));
+    return {
+        timeS: sim.timeS,
+        pose,
+        speedMps,
+        speedKph: speedMps * 3.6,
+        rpm: sim.engine.rpm,
+        gear: sim.gearbox.gear,
+        gearLabel: gearLabel(sim.gearbox.gear),
+        throttle: sim.controls.throttle,
+        brake: sim.controls.brake,
+        clutchPedal: sim.controls.clutchPedal,
+        clutchBitePedal: sim.config.clutch.bitePoint,
+        clutchEngagementWidth: sim.config.clutch.engagementWidth,
+        handbrake: sim.controls.handbrake,
+        launchControlActive: sim.launchState === "holding" || sim.launchState === "releasing",
+        launchControlPhase: sim.launchState,
+        steeringInput: sim.controls.steering,
+        steeringAngleRad: sim.steering.angleRad,
+        steeringWheelAngleRad: sim.steering.steeringWheelAngleRad,
+        ignition: sim.controls.ignition,
+        starter: sim.controls.starter,
+        engineRunning: sim.engine.running,
+        cranking: sim.engine.cranking,
+        fuelCut: sim.engine.fuelCut,
+        engineTorqueNm: sim.lastEngineResult.torqueNm,
+        clutchMode: sim.lastClutchResult.mode,
+        clutchSlipRadPerSec: sim.lastClutchResult.slipRadPerSec,
+        clutchCapacityNm: sim.lastClutchResult.capacityNm,
+        clutchEngagement: sim.lastClutchResult.engagement,
+        clutchTemperatureC: sim.clutch.temperatureC,
+        clutchWear: sim.clutch.wear,
+        gearboxTorqueFactor: sim.gearbox.torqueFactor,
+        shifterGate: sim.shifter.visualGate,
+        shifterSlot: sim.shifter.visualSlot,
+        shifterGrabbed: sim.shifter.grabbed,
+        sessionSurfaceMu: sim.surfaceMu,
+        slopeForward: sim.slopeForward,
+        slopeLateral: sim.slopeLateral,
+        wheelLocked: sim.wheels.some((wheel) => wheel.lockup),
+        wheels,
+    };
+}
+
+export function buildTelemetrySample(sim: VehicleSimulation): TelemetrySample {
+    return {
+        t: sim.timeS,
+        x: sim.body.state.x,
+        y: sim.body.state.y,
+        z: sim.body.state.z,
+        heading: sim.body.state.heading,
+        speedMps: sim.body.speedMps,
+        forwardSpeed: sim.body.state.vx,
+        lateralSpeed: sim.body.state.vy,
+        yawRate: sim.body.state.yawRate,
+        engineRpm: sim.engine.rpm,
+        engineTorqueNm: sim.lastEngineResult.torqueNm,
+        clutchPedal: sim.controls.clutchPedal,
+        clutchSlipRadPerSec: sim.lastClutchResult.slipRadPerSec,
+        clutchTempC: sim.clutch.temperatureC,
+        clutchWear: sim.clutch.wear,
+        gear: sim.gearbox.gear,
+        throttle: sim.controls.throttle,
+        brake: sim.controls.brake,
+        steering: sim.steering.angleRad,
+        handbrake: sim.controls.handbrake,
+        running: sim.engine.running,
+        fuelCut: sim.engine.fuelCut,
+        frontSlip: sim.wheels[0].slipRatio,
+        rearSlip: sim.wheels[2].slipRatio,
+        wheelOmegas: sim.wheelOmegas,
+        wheelSteer: sim.steering.angleRad,
+        surfaceMu: sim.surfaceMu,
+        slope: sim.slopeForward,
+    };
+}

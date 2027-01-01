@@ -12,8 +12,8 @@ const TERRAIN: Record<string, string> = {
     "bridge-crossing": "terrain-bridge",
     summit: "terrain-mountain",
     "serpentine-pass": "terrain-mountain",
-    "endless-straight": "terrain-proving",
-    "endless-curves": "terrain-coast",
+    "endless-straight": "terrain-desert",
+    "endless-curves": "terrain-country",
     "world-tour": "terrain-city",
 };
 

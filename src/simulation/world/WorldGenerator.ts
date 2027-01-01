@@ -37,14 +37,16 @@ export class WorldGenerator {
         seed = 0,
         readonly routeMode: RouteMode = "curved",
         readonly themeSequence: readonly RouteKind[] = [],
+        readonly mapId = "",
     ) {
         this.seed = seed >>> 0;
-        this.terrain = new TerrainProfile(this.seed);
+        this.terrain = new TerrainProfile(this.seed, mapId);
         this.route = new RoutePlan(
             this.seed,
             (s) => this.terrain.gradeAt(s),
             routeMode,
             themeSequence,
+            mapId,
         );
         this.path = new RoadPath(this.route);
         this.scratchPath = {

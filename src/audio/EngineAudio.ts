@@ -1,99 +1,13 @@
 import type { VehicleRenderState } from "../simulation/vehicle/VehicleTypes";
+import { clamp01, disconnectNode, setTarget, stopSource } from "./AudioUtils";
+import { ENGINE_PROFILES, resolveEngineProfile, type Profile } from "./EngineProfiles";
+import { EngineSampleLayers, type EngineAudioOptions } from "./EngineSamples";
+import { playBlowOff, playCrackle } from "./EngineTransients";
 
-export type EngineSoundSet = "na" | "turbo" | "hybrid" | "electric";
+export type { EngineAudioOptions, EngineSampleUrls } from "./EngineSamples";
+export type EngineSoundSet = string;
 
-interface HarmonicSpec {
-    ratio: number;
-    level: number;
-    type: OscillatorType;
-}
-
-interface Profile {
-    usesStarter: boolean;
-    /** Firing events per revolution. Null means no combustion engine (electric). */
-    firingPerRev: number | null;
-    harmonics: HarmonicSpec[];
-    gain: { idle: number; load: number };
-    lowpass: { base: number; rpm: number; load: number; max: number };
-    intake: { frequency: number; q: number; idle: number; load: number; rpm: number } | null;
-    exhaust: { frequency: number; q: number; idle: number; load: number } | null;
-    whistle: { base: number; rpm: number; span: number; load: number; minRpm: number } | null;
-    motor: { base: number; speed: number; load: number; level: number; harmonic: number } | null;
-}
-
-const MAX_HARMONICS = 4;
-
-const PROFILES: Record<EngineSoundSet, Profile> = {
-    na: {
-        usesStarter: true,
-        firingPerRev: 2,
-        harmonics: [
-            { ratio: 0.5, level: 0.3, type: "sine" },
-            { ratio: 1, level: 0.5, type: "sawtooth" },
-            { ratio: 2, level: 0.22, type: "triangle" },
-            { ratio: 3, level: 0.1, type: "sine" },
-        ],
-        gain: { idle: 0.16, load: 0.32 },
-        lowpass: { base: 380, rpm: 0.22, load: 1300, max: 5600 },
-        intake: { frequency: 720, q: 1.15, idle: 0.006, load: 0.05, rpm: 0.07 },
-        exhaust: { frequency: 150, q: 0.85, idle: 0.014, load: 0.07 },
-        whistle: null,
-        motor: null,
-    },
-    turbo: {
-        usesStarter: true,
-        firingPerRev: 2,
-        harmonics: [
-            { ratio: 0.5, level: 0.18, type: "sine" },
-            { ratio: 1, level: 0.34, type: "triangle" },
-            { ratio: 2, level: 0.16, type: "sine" },
-            { ratio: 3.5, level: 0.09, type: "sine" },
-        ],
-        gain: { idle: 0.12, load: 0.28 },
-        lowpass: { base: 520, rpm: 0.34, load: 1700, max: 6800 },
-        intake: { frequency: 900, q: 1.9, idle: 0.003, load: 0.07, rpm: 0.12 },
-        exhaust: { frequency: 175, q: 0.8, idle: 0.01, load: 0.075 },
-        whistle: { base: 1600, rpm: 0.55, span: 2200, load: 0.055, minRpm: 1500 },
-        motor: null,
-    },
-    hybrid: {
-        usesStarter: true,
-        firingPerRev: 1.5,
-        harmonics: [
-            { ratio: 0.5, level: 0.22, type: "sine" },
-            { ratio: 1, level: 0.3, type: "triangle" },
-            { ratio: 2, level: 0.15, type: "sine" },
-            { ratio: 3, level: 0.06, type: "sine" },
-        ],
-        gain: { idle: 0.09, load: 0.2 },
-        lowpass: { base: 480, rpm: 0.24, load: 900, max: 4800 },
-        intake: { frequency: 780, q: 1.35, idle: 0.004, load: 0.04, rpm: 0.06 },
-        exhaust: { frequency: 165, q: 0.8, idle: 0.008, load: 0.045 },
-        whistle: null,
-        motor: { base: 200, speed: 22, load: 0.035, level: 0.05, harmonic: 2.03 },
-    },
-    electric: {
-        usesStarter: false,
-        firingPerRev: null,
-        harmonics: [],
-        gain: { idle: 0, load: 0 },
-        lowpass: { base: 1200, rpm: 0, load: 0, max: 8000 },
-        intake: null,
-        exhaust: null,
-        whistle: null,
-        motor: { base: 240, speed: 32, load: 0.05, level: 0.11, harmonic: 2.02 },
-    },
-};
-
-const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
-
-const normalizeSoundSet = (soundSet: string): EngineSoundSet => {
-    const key = soundSet.trim().toLowerCase();
-    if (key === "ev" || key.includes("electric")) return "electric";
-    if (key.includes("hybrid")) return "hybrid";
-    if (key.includes("turbo")) return "turbo";
-    return "na";
-};
+const MAX_HARMONICS = 6;
 
 export class EngineAudio {
     private context: AudioContext | null = null;
@@ -114,16 +28,21 @@ export class EngineAudio {
     private motorHighOscillator: OscillatorNode | null = null;
     private motorGain: GainNode | null = null;
     private motorHighGain: GainNode | null = null;
-    private exhaustPulseOscillator: OscillatorNode | null = null;
-    private exhaustPulseDepth: GainNode | null = null;
+    private motorWhineOscillator: OscillatorNode | null = null;
+    private motorWhineGain: GainNode | null = null;
+    private shaper: WaveShaperNode | null = null;
     private noiseBuffer: AudioBuffer | null = null;
     private lastThrottle = 0;
     private crackleCooldown = 0;
     private blowOffCooldown = 0;
+    private limiterPhase = 0;
     private soundSet: EngineSoundSet = "na";
-    private profile: Profile = PROFILES.na;
+    private profile: Profile = ENGINE_PROFILES.na!;
+    private readonly sampleLayers: EngineSampleLayers;
+    private sampleToken = 0;
 
-    constructor(soundSet: string = "na") {
+    constructor(soundSet: string = "na", options: EngineAudioOptions = {}) {
+        this.sampleLayers = new EngineSampleLayers(options);
         this.setSoundSet(soundSet);
     }
 
@@ -136,14 +55,16 @@ export class EngineAudio {
     }
 
     setSoundSet(soundSet: string): void {
-        this.soundSet = normalizeSoundSet(soundSet);
-        this.profile = PROFILES[this.soundSet];
+        this.soundSet = resolveEngineProfile(soundSet);
+        this.profile = ENGINE_PROFILES[this.soundSet] ?? ENGINE_PROFILES.na!;
         if (this.context) this.applyProfile();
     }
 
     attach(context: AudioContext, destination: AudioNode, noiseBuffer: AudioBuffer): void {
         if (this.context) this.teardown();
         this.context = context;
+        this.sampleToken += 1;
+        const token = this.sampleToken;
 
         const output = context.createGain();
         output.gain.value = 1;
@@ -164,7 +85,21 @@ export class EngineAudio {
         const harmonicBus = context.createGain();
         harmonicBus.gain.value = 0;
         toneFilter.connect(harmonicBus);
-        harmonicBus.connect(compressor);
+        if (typeof context.createWaveShaper === "function") {
+            const shaper = context.createWaveShaper();
+            const curve = new Float32Array(2048);
+            for (let i = 0; i < curve.length; i += 1) {
+                const x = (i / (curve.length - 1)) * 2 - 1;
+                curve[i] = Math.tanh(x * 1.9);
+            }
+            shaper.curve = curve;
+            shaper.oversample = "2x";
+            harmonicBus.connect(shaper);
+            shaper.connect(compressor);
+            this.shaper = shaper;
+        } else {
+            harmonicBus.connect(compressor);
+        }
         this.toneFilter = toneFilter;
         this.harmonicBus = harmonicBus;
 
@@ -199,9 +134,9 @@ export class EngineAudio {
         this.exhaustSource.buffer = noiseBuffer;
         this.exhaustSource.loop = true;
         this.exhaustFilter = context.createBiquadFilter();
-        this.exhaustFilter.type = "lowpass";
-        this.exhaustFilter.frequency.value = 160;
-        this.exhaustFilter.Q.value = 0.8;
+        this.exhaustFilter.type = "bandpass";
+        this.exhaustFilter.frequency.value = 260;
+        this.exhaustFilter.Q.value = 1.1;
         this.exhaustGain = context.createGain();
         this.exhaustGain.gain.value = 0;
         this.exhaustSource.connect(this.exhaustFilter);
@@ -209,15 +144,6 @@ export class EngineAudio {
         this.exhaustGain.connect(compressor);
         this.exhaustSource.start();
         this.noiseBuffer = noiseBuffer;
-
-        this.exhaustPulseOscillator = context.createOscillator();
-        this.exhaustPulseOscillator.type = "square";
-        this.exhaustPulseOscillator.frequency.value = 60;
-        this.exhaustPulseDepth = context.createGain();
-        this.exhaustPulseDepth.gain.value = 0;
-        this.exhaustPulseOscillator.connect(this.exhaustPulseDepth);
-        this.exhaustPulseDepth.connect(this.exhaustGain.gain);
-        this.exhaustPulseOscillator.start();
 
         this.whistleOscillator = context.createOscillator();
         this.whistleOscillator.type = "sine";
@@ -246,34 +172,60 @@ export class EngineAudio {
         this.motorHighGain.connect(compressor);
         this.motorHighOscillator.start();
 
+        this.motorWhineOscillator = context.createOscillator();
+        this.motorWhineOscillator.type = "sine";
+        this.motorWhineOscillator.frequency.value = 1500;
+        this.motorWhineGain = context.createGain();
+        this.motorWhineGain.gain.value = 0;
+        this.motorWhineOscillator.connect(this.motorWhineGain);
+        this.motorWhineGain.connect(compressor);
+        this.motorWhineOscillator.start();
+
         this.applyProfile();
+        void this.sampleLayers.load(
+            context,
+            this.output,
+            () => token === this.sampleToken && this.context === context,
+        );
     }
 
     update(state: VehicleRenderState, engineLevel: number, dt = 1 / 60): void {
         const context = this.context;
         if (!context || !this.harmonicBus) return;
         const now = context.currentTime;
+        const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 1 / 60;
         const profile = this.profile;
         const level = clamp01(engineLevel);
         const throttle = clamp01(state.throttle);
-        const rpm = Math.max(0, state.rpm);
-        const speed = Math.max(0, state.speedMps);
-        const running = state.engineRunning;
+        const rpm = Number.isFinite(state.rpm) ? Math.max(0, state.rpm) : 0;
+        const speed = Number.isFinite(state.speedMps) ? Math.max(0, state.speedMps) : 0;
+        const running = Boolean(state.engineRunning);
+        const limiterActive = Boolean(state.fuelCut);
         const firing =
-            profile.firingPerRev === null
+            profile.firingPerRev === null || rpm <= 0.5
                 ? 0
-                : Math.min(320, Math.max(20, (rpm / 60) * profile.firingPerRev));
-        const limiterPulse = state.fuelCut ? (Math.sin(now * Math.PI * 2 * 14) > 0 ? 1 : 0.32) : 1;
+                : Math.min(420, (rpm / 60) * profile.firingPerRev);
+
+        if (limiterActive) this.limiterPhase += step * 46;
+        else this.limiterPhase = 0;
+        const limiterWave = Math.sin(this.limiterPhase);
+        const limiterPulse = limiterActive ? (limiterWave > 0 ? 1 : 0.24) : 1;
+        const limiterRough = limiterActive ? 1 + 0.12 * Math.sin(this.limiterPhase * 3.3) : 1;
 
         for (let index = 0; index < this.harmonicOscillators.length; index += 1) {
             const spec = profile.harmonics[index];
             const oscillator = this.harmonicOscillators[index]!;
+            const gain = this.harmonicGains[index]!;
             if (spec && firing > 0 && running) {
-                oscillator.frequency.setTargetAtTime(
-                    Math.min(9000, firing * spec.ratio),
+                setTarget(oscillator.frequency, Math.min(9000, firing * spec.ratio), now, 0.04);
+                setTarget(
+                    gain.gain,
+                    spec.level * (0.65 + throttle * 0.35) * limiterRough,
                     now,
-                    0.04,
+                    0.08,
                 );
+            } else {
+                setTarget(gain.gain, 0, now, 0.06);
             }
         }
 
@@ -281,49 +233,54 @@ export class EngineAudio {
             running && profile.firingPerRev !== null
                 ? (profile.gain.idle + throttle * profile.gain.load) * level * limiterPulse
                 : 0;
-        this.harmonicBus.gain.setTargetAtTime(engineTarget, now, 0.07);
+        setTarget(this.harmonicBus.gain, engineTarget, now, 0.07);
 
         if (this.toneFilter) {
             const cutoff = Math.min(
                 profile.lowpass.max,
-                profile.lowpass.base + rpm * profile.lowpass.rpm + throttle * profile.lowpass.load,
+                profile.lowpass.base +
+                    rpm * profile.lowpass.rpm +
+                    throttle * profile.lowpass.load +
+                    (limiterActive ? 600 : 0),
             );
-            this.toneFilter.frequency.setTargetAtTime(cutoff, now, 0.06);
+            setTarget(this.toneFilter.frequency, cutoff, now, 0.06);
+            setTarget(this.toneFilter.Q, 0.7 + throttle * 1.1, now, 0.1);
         }
 
         if (this.intakeGain && this.intakeFilter) {
             const intake = profile.intake;
-            const target = intake && running ? (intake.idle + throttle * intake.load) * level : 0;
-            this.intakeGain.gain.setTargetAtTime(target, now, 0.09);
+            const target =
+                intake && running
+                    ? (intake.idle + throttle * intake.load) * level * limiterPulse
+                    : 0;
+            setTarget(this.intakeGain.gain, target, now, 0.09);
             if (intake) {
-                this.intakeFilter.frequency.setTargetAtTime(
-                    intake.frequency + rpm * intake.rpm,
+                setTarget(
+                    this.intakeFilter.frequency,
+                    Math.min(7200, intake.frequency + rpm * intake.rpm + throttle * 220),
                     now,
                     0.08,
                 );
+                setTarget(this.intakeFilter.Q, intake.q + throttle * 0.8, now, 0.1);
             }
         }
 
-        let exhaustTarget = 0;
         if (this.exhaustGain && this.exhaustFilter) {
             const exhaust = profile.exhaust;
-            exhaustTarget =
+            const exhaustTarget =
                 exhaust && running
                     ? (exhaust.idle + throttle * exhaust.load) * level * limiterPulse
                     : 0;
-            this.exhaustGain.gain.setTargetAtTime(exhaustTarget, now, 0.09);
+            setTarget(this.exhaustGain.gain, exhaustTarget, now, 0.09);
             if (exhaust) {
-                this.exhaustFilter.frequency.setTargetAtTime(
-                    exhaust.frequency + rpm * 0.02 + throttle * 90,
+                setTarget(
+                    this.exhaustFilter.frequency,
+                    Math.min(5200, exhaust.frequency + rpm * 0.06 + throttle * 220),
                     now,
                     0.09,
                 );
+                setTarget(this.exhaustFilter.Q, exhaust.q + throttle * 0.4, now, 0.1);
             }
-        }
-        if (this.exhaustPulseOscillator && this.exhaustPulseDepth) {
-            const pulseHz = Math.max(20, firing * 0.5);
-            this.exhaustPulseOscillator.frequency.setTargetAtTime(pulseHz, now, 0.03);
-            this.exhaustPulseDepth.gain.setTargetAtTime(exhaustTarget * 0.62, now, 0.06);
         }
 
         if (this.whistleGain && this.whistleOscillator) {
@@ -332,95 +289,88 @@ export class EngineAudio {
             if (whistle && running && rpm > whistle.minRpm) {
                 const spool = Math.min(1, (rpm - whistle.minRpm) / 2500);
                 target = (0.25 + throttle * 0.75) * spool * whistle.load * level;
-                this.whistleOscillator.frequency.setTargetAtTime(
+                setTarget(
+                    this.whistleOscillator.frequency,
                     Math.min(7000, whistle.base + rpm * whistle.rpm + throttle * whistle.span),
                     now,
                     0.08,
                 );
             }
-            this.whistleGain.gain.setTargetAtTime(target, now, 0.12);
+            setTarget(this.whistleGain.gain, target, now, 0.12);
         }
 
+        const motor = profile.motor;
+        const motorActive = motor !== null && (running || speed > 0.5);
         if (
             this.motorGain &&
             this.motorHighGain &&
             this.motorOscillator &&
             this.motorHighOscillator
         ) {
-            const motor = profile.motor;
-            const active = motor !== null && (running || speed > 0.5);
             let target = 0;
-            if (motor && active) {
-                const speedFactor = Math.min(1, 0.15 + speed * 0.06);
-                target = (motor.level + throttle * motor.load) * speedFactor * level;
-                const frequency = Math.min(6000, motor.base + speed * motor.speed + throttle * 80);
-                this.motorOscillator.frequency.setTargetAtTime(frequency, now, 0.06);
-                this.motorHighOscillator.frequency.setTargetAtTime(
-                    Math.min(10000, frequency * motor.harmonic),
+            if (motor && motorActive) {
+                const speedFactor = clamp01(0.18 + speed * 0.06);
+                target =
+                    (motor.level + throttle * motor.load) *
+                    Math.max(speedFactor, 0.22 + throttle * 0.2) *
+                    level *
+                    limiterPulse;
+                const frequency = Math.min(
+                    6500,
+                    motor.base + speed * motor.speed + rpm * 0.06 + throttle * 110,
+                );
+                setTarget(this.motorOscillator.frequency, frequency, now, 0.06);
+                setTarget(
+                    this.motorHighOscillator.frequency,
+                    Math.min(11000, frequency * motor.harmonic),
                     now,
                     0.06,
                 );
             }
-            this.motorGain.gain.setTargetAtTime(target, now, 0.09);
-            this.motorHighGain.gain.setTargetAtTime(target * 0.35, now, 0.09);
+            setTarget(this.motorGain.gain, target, now, 0.09);
+            setTarget(this.motorHighGain.gain, target * 0.38, now, 0.09);
         }
 
-        this.crackleCooldown = Math.max(0, this.crackleCooldown - dt);
-        this.blowOffCooldown = Math.max(0, this.blowOffCooldown - dt);
+        if (this.motorWhineOscillator && this.motorWhineGain) {
+            let target = 0;
+            if (motor && motorActive) {
+                const whineDrive = Math.max(
+                    clamp01(speed / 34),
+                    clamp01(rpm / 6000),
+                    throttle * 0.45,
+                );
+                target =
+                    (motor.whineLevel + throttle * motor.whineLoad) *
+                    whineDrive *
+                    level *
+                    limiterPulse;
+                setTarget(
+                    this.motorWhineOscillator.frequency,
+                    Math.min(
+                        12000,
+                        motor.whineBase + speed * motor.whineSpeed + rpm * 0.35 + throttle * 420,
+                    ),
+                    now,
+                    0.07,
+                );
+            }
+            setTarget(this.motorWhineGain.gain, target, now, 0.08);
+        }
+
+        this.sampleLayers.update(now, running, level, throttle, rpm);
+
+        this.crackleCooldown = Math.max(0, this.crackleCooldown - step);
+        this.blowOffCooldown = Math.max(0, this.blowOffCooldown - step);
         const lifting = this.lastThrottle > 0.35 && throttle < 0.08;
-        if (running && rpm > 2200 && (lifting || state.fuelCut) && this.crackleCooldown <= 0) {
-            this.playCrackle(now, rpm);
+        if (running && rpm > 2200 && (lifting || limiterActive) && this.crackleCooldown <= 0) {
+            playCrackle(context, this.output, this.noiseBuffer, now, rpm);
             this.crackleCooldown = 0.035 + Math.random() * 0.13;
         }
         if (running && profile.whistle && lifting && rpm > 2800 && this.blowOffCooldown <= 0) {
-            this.playBlowOff(now);
+            playBlowOff(context, this.output, this.noiseBuffer, now);
             this.blowOffCooldown = 0.35;
         }
         this.lastThrottle = throttle;
-    }
-
-    private playCrackle(now: number, rpm: number): void {
-        const context = this.context;
-        if (!context || !this.output || !this.noiseBuffer) return;
-        const source = context.createBufferSource();
-        source.buffer = this.noiseBuffer;
-        const highpass = context.createBiquadFilter();
-        highpass.type = "highpass";
-        highpass.frequency.value = 700;
-        const lowpass = context.createBiquadFilter();
-        lowpass.type = "lowpass";
-        lowpass.frequency.value = 2200 + Math.min(2600, rpm * 0.35);
-        const gain = context.createGain();
-        const peak = 0.018 + Math.random() * 0.035;
-        const duration = 0.035 + Math.random() * 0.06;
-        gain.gain.setValueAtTime(peak, now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        source.connect(highpass);
-        highpass.connect(lowpass);
-        lowpass.connect(gain);
-        gain.connect(this.output);
-        source.start(now);
-        source.stop(now + duration + 0.02);
-    }
-
-    private playBlowOff(now: number): void {
-        const context = this.context;
-        if (!context || !this.output || !this.noiseBuffer) return;
-        const source = context.createBufferSource();
-        source.buffer = this.noiseBuffer;
-        const filter = context.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.frequency.value = 1500;
-        filter.Q.value = 0.9;
-        const gain = context.createGain();
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.055, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
-        source.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.output);
-        source.start(now);
-        source.stop(now + 0.26);
     }
 
     dispose(): void {
@@ -436,36 +386,27 @@ export class EngineAudio {
             const oscillator = this.harmonicOscillators[index]!;
             const gain = this.harmonicGains[index]!;
             oscillator.type = spec?.type ?? "sine";
-            gain.gain.setTargetAtTime(spec?.level ?? 0, now, 0.05);
+            setTarget(gain.gain, spec?.level ?? 0, now, 0.05);
         }
         if (this.intakeFilter) {
-            this.intakeFilter.Q.setTargetAtTime(this.profile.intake?.q ?? 1, now, 0.05);
+            setTarget(this.intakeFilter.Q, this.profile.intake?.q ?? 1, now, 0.05);
         }
         if (this.exhaustFilter) {
-            this.exhaustFilter.Q.setTargetAtTime(this.profile.exhaust?.q ?? 0.8, now, 0.05);
+            setTarget(this.exhaustFilter.Q, this.profile.exhaust?.q ?? 0.8, now, 0.05);
         }
     }
 
     private teardown(): void {
-        const stop = (node: { stop?: () => void } | null): void => {
-            try {
-                node?.stop?.();
-            } catch {
-                // Already stopped.
-            }
-        };
-        for (const oscillator of this.harmonicOscillators) stop(oscillator);
-        stop(this.intakeSource);
-        stop(this.exhaustSource);
-        stop(this.whistleOscillator);
-        stop(this.motorOscillator);
-        stop(this.motorHighOscillator);
-        stop(this.exhaustPulseOscillator);
-        try {
-            this.output?.disconnect();
-        } catch {
-            // Already disconnected.
-        }
+        this.sampleToken += 1;
+        for (const oscillator of this.harmonicOscillators) stopSource(oscillator);
+        stopSource(this.intakeSource);
+        stopSource(this.exhaustSource);
+        stopSource(this.whistleOscillator);
+        stopSource(this.motorOscillator);
+        stopSource(this.motorHighOscillator);
+        stopSource(this.motorWhineOscillator);
+        this.sampleLayers.clear();
+        disconnectNode(this.output);
         this.harmonicOscillators = [];
         this.harmonicGains = [];
         this.intakeSource = null;
@@ -480,14 +421,16 @@ export class EngineAudio {
         this.motorHighOscillator = null;
         this.motorGain = null;
         this.motorHighGain = null;
-        this.exhaustPulseOscillator = null;
-        this.exhaustPulseDepth = null;
+        this.motorWhineOscillator = null;
+        this.motorWhineGain = null;
         this.noiseBuffer = null;
         this.lastThrottle = 0;
         this.crackleCooldown = 0;
         this.blowOffCooldown = 0;
+        this.limiterPhase = 0;
         this.toneFilter = null;
         this.harmonicBus = null;
+        this.shaper = null;
         this.output = null;
     }
 }

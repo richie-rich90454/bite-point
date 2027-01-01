@@ -140,7 +140,7 @@ export class ProvingGround {
         const { startX, endX, centerY } = PROVING_STRAIGHT;
         const asphalt = createRoadMaterial(this.scene, "proving-asphalt", 20, endX - startX);
         const road = CreateGround(
-            "six-kilometre-proving-straight",
+            "six-kilometer-proving-straight",
             { width: 20, height: endX - startX, subdivisionsX: 1, subdivisionsY: 320 },
             this.scene,
         );

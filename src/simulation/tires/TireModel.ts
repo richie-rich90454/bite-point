@@ -66,13 +66,26 @@ export class TireModel {
         lateralN: number,
         normalLoadN: number,
         surfaceMu = 1,
+        lateralSurfaceMu = surfaceMu,
     ): TireForces {
         const maxLongitudinal = this.maxLongitudinalForce(normalLoadN, surfaceMu);
-        const maxLateral = this.maxLateralForce(normalLoadN, surfaceMu);
+        const maxLateral = this.maxLateralForce(normalLoadN, lateralSurfaceMu);
         if (maxLongitudinal <= 0 || maxLateral <= 0) return { longitudinal: 0, lateral: 0 };
         const ellipse = (longitudinalN / maxLongitudinal) ** 2 + (lateralN / maxLateral) ** 2;
         if (ellipse <= 1) return { longitudinal: longitudinalN, lateral: lateralN };
         const scale = 1 / Math.sqrt(ellipse);
         return { longitudinal: longitudinalN * scale, lateral: lateralN * scale };
+    }
+
+    combinedSlipForces(
+        slipRatio: number,
+        slipAngleRad: number,
+        normalLoadN: number,
+        surfaceMu = 1,
+        lateralSurfaceMu = surfaceMu,
+    ): TireForces {
+        const longitudinal = this.longitudinalForce(slipRatio, normalLoadN, surfaceMu);
+        const lateral = this.lateralForce(slipAngleRad, normalLoadN, lateralSurfaceMu);
+        return this.combinedForces(longitudinal, lateral, normalLoadN, surfaceMu, lateralSurfaceMu);
     }
 }

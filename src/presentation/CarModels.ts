@@ -13,7 +13,7 @@ export interface CarModelDefinition {
     readonly url: string;
     /** Uniform scale applied to the imported model. */
     readonly scale: number;
-    /** Offset in car space (x, y, z), in metres. */
+    /** Offset in car space (x, y, z), in meters. */
     readonly offset: readonly [number, number, number];
     /** Material-name fragment used to find the paintable body material. */
     readonly paintMaterial: string;
@@ -105,7 +105,7 @@ const CAR_MODELS: Record<string, CarModelDefinition> = {
     hypercar: {
         id: "hypercar",
         label: "Hypercar",
-        url: sportsUrl,
+        url: electricUrl,
         scale: 1,
         offset: [0, 0, 0],
         paintMaterial: "body_pbr",
@@ -122,12 +122,12 @@ const CAR_MODELS: Record<string, CarModelDefinition> = {
     },
     "reference-coupe": {
         id: "reference-coupe",
-        label: "Bite Point hatchback",
-        url: hatchbackKitUrl,
+        label: "Bite Point performance coupe",
+        url: sportsUrl,
         scale: 1,
         offset: [0, 0, 0],
         paintMaterial: "body_pbr",
-        defaultPaint: "#d6d6d6",
+        defaultPaint: "#4f5b66",
     },
 };
 
