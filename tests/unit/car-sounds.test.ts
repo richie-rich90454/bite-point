@@ -11,6 +11,22 @@ describe("per-car engine audio", () => {
         }
     });
 
+    it("varies firing, harmonics or motor parameters between every car", () => {
+        const signatures = cars.map((car) => {
+            const profile = ENGINE_PROFILES[resolveEngineProfile(car.soundSet)]!;
+            return JSON.stringify([
+                profile.firingPerRev,
+                profile.harmonics,
+                profile.gain,
+                profile.intake,
+                profile.exhaust,
+                profile.whistle,
+                profile.motor,
+            ]);
+        });
+        expect(new Set(signatures).size).toBe(cars.length);
+    });
+
     it("keeps legacy sound-set names mapping to a real profile", () => {
         for (const legacy of ["na", "turbo", "hybrid", "electric", "unknown"]) {
             expect(ENGINE_PROFILES[resolveEngineProfile(legacy)]).toBeDefined();
