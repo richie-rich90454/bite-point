@@ -16,6 +16,14 @@ export default defineConfig({
                             maxSize: 360000,
                             minSize: 20000,
                         },
+                        {
+                            name: "world",
+                            test: /src[\\/]presentation[\\/]world[\\/]/,
+                        },
+                        {
+                            name: "ui",
+                            test: /src[\\/]ui[\\/]/,
+                        },
                     ],
                 },
             },
