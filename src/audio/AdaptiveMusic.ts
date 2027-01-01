@@ -80,25 +80,20 @@ export class AdaptiveMusic {
         );
         const now = context.currentTime;
         const id = voice.identity;
-        // Keep the long pad/bass quiet at rest so idling does not sound like a hum.
+        // Keep the long pad/bass completely silent at rest so idling has no separate hum.
         setTarget(
             voice.padGain.gain,
-            id.padLevel * (0.75 + intensity * 0.35) * (0.08 + 0.92 * moving) * 0.8,
+            id.padLevel * (0.75 + intensity * 0.35) * moving * 0.8,
             now,
             0.3,
         );
         setTarget(
             voice.bassGain.gain,
-            id.bassLevel * (0.55 + intensity * 0.45) * (0.06 + 0.94 * moving) * 0.75,
+            id.bassLevel * (0.55 + intensity * 0.45) * moving * 0.75,
             now,
             0.25,
         );
-        setTarget(
-            voice.arpGain.gain,
-            id.arpLevel * (0.65 + intensity * 0.35) * (0.05 + 0.95 * moving),
-            now,
-            0.2,
-        );
+        setTarget(voice.arpGain.gain, id.arpLevel * (0.65 + intensity * 0.35) * moving, now, 0.2);
         setTarget(voice.percGain.gain, id.percLevel * intensity ** 1.4 * moving, now, 0.25);
         setTarget(voice.padFilter.frequency, id.cutoff * (0.7 + intensity * 0.5), now, 0.25);
         setTarget(voice.bassFilter.frequency, 180 + intensity * 140, now, 0.25);
@@ -160,7 +155,7 @@ export class AdaptiveMusic {
         padFilter.frequency.value = identity.cutoff;
         padFilter.Q.value = 0.5;
         const padGain = context.createGain();
-        padGain.gain.value = identity.padLevel * 0.75;
+        padGain.gain.value = 0;
         padFilter.connect(padGain);
         padGain.connect(bus);
         const padOscs: OscillatorNode[] = [];
@@ -179,7 +174,7 @@ export class AdaptiveMusic {
         bassFilter.frequency.value = 240;
         bassFilter.Q.value = 0.5;
         const bassGain = context.createGain();
-        bassGain.gain.value = identity.bassLevel * 0.55;
+        bassGain.gain.value = 0;
         const bassOsc = context.createOscillator();
         bassOsc.type = identity.bassWave;
         bassOsc.frequency.value = identity.root;
@@ -189,7 +184,7 @@ export class AdaptiveMusic {
         bassOsc.start();
 
         const arpGain = context.createGain();
-        arpGain.gain.value = identity.arpLevel * 0.65;
+        arpGain.gain.value = 0;
         const arpFilter = context.createBiquadFilter();
         arpFilter.type = "lowpass";
         arpFilter.frequency.value = Math.max(1000, identity.cutoff);

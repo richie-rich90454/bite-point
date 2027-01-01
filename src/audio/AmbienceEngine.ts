@@ -232,7 +232,7 @@ export class AmbienceEngine {
         output.connect(destination);
         this.output = output;
         this.layers = {
-            bed: this.createLayer(context, "lowpass", 120, 0.7),
+            bed: this.createLayer(context, "bandpass", 240, 0.8),
             mid: this.createLayer(context, "bandpass", 500, 0.9),
             air: this.createLayer(context, "highpass", 3000, 0.7),
         };
@@ -265,7 +265,8 @@ export class AmbienceEngine {
         const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 1 / 60;
         this.time += step;
         const now = context.currentTime;
-        this.applySwell(layers.bed, preset.bed, 0, now);
+        // Low-frequency noise beds read as a hum separate from the engine; keep only air.
+        if (layers.bed.gain.gain.value !== 0) setTarget(layers.bed.gain.gain, 0, now, 0.2);
         this.applySwell(layers.mid, preset.mid, 1.7, now);
         this.applySwell(layers.air, preset.air, 3.1, now);
         if (this.drone) {
@@ -308,7 +309,7 @@ export class AmbienceEngine {
         const now = this.context?.currentTime ?? 0;
         const fadeTime = Math.max(0.05, fade);
         if (this.layers) {
-            this.setLayer(this.layers.bed, preset.bed, now, fadeTime);
+            setTarget(this.layers.bed.gain.gain, 0, now, fadeTime);
             this.setLayer(this.layers.mid, preset.mid, now, fadeTime);
             this.setLayer(this.layers.air, preset.air, now, fadeTime);
         }
@@ -326,13 +327,13 @@ export class AmbienceEngine {
     private setLayer(layer: Layer, spec: LayerPreset, now: number, fade: number): void {
         setTarget(layer.filter.frequency, spec.frequency, now, fade);
         setTarget(layer.filter.Q, spec.q, now, fade);
-        setTarget(layer.gain.gain, spec.gain * 0.55, now, fade);
+        setTarget(layer.gain.gain, spec.gain * 0.3, now, fade);
     }
 
     private applySwell(layer: Layer, spec: LayerPreset, phaseOffset: number, now: number): void {
         const mod =
             1 + spec.swellDepth * Math.sin(this.time * Math.PI * 2 * spec.swellRate + phaseOffset);
-        setTarget(layer.gain.gain, Math.max(0, spec.gain * mod * 0.55), now, 0.5);
+        setTarget(layer.gain.gain, Math.max(0, spec.gain * mod * 0.3), now, 0.5);
     }
 
     private createLayer(
