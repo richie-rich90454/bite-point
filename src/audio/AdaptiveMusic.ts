@@ -99,6 +99,10 @@ export class AdaptiveMusic {
         setTarget(voice.bassFilter.frequency, 180 + intensity * 140, now, 0.25);
         setTarget(voice.arpFilter.frequency, id.cutoff * (0.9 + intensity * 0.7), now, 0.25);
 
+        if (moving <= 0.001) {
+            this.stepClock = 0;
+            return;
+        }
         const stepDuration = 60 / id.bpm / 2;
         this.stepClock += step / stepDuration;
         let guard = 0;

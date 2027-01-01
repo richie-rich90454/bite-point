@@ -269,8 +269,7 @@ export class AmbienceEngine {
         const now = context.currentTime;
         // Low-frequency noise beds read as a hum separate from the engine; keep only air.
         if (layers.bed.gain.gain.value !== 0) setTarget(layers.bed.gain.gain, 0, now, 0.2);
-        this.applySwell(layers.mid, preset.mid, 1.7, now);
-        this.applySwell(layers.air, preset.air, 3.1, now);
+        // Constant air bed only: no periodic modulation or low-frequency hum.
         if (this.drone) {
             if (preset.drone) {
                 const mod =
@@ -327,15 +326,9 @@ export class AmbienceEngine {
     }
 
     private setLayer(layer: Layer, spec: LayerPreset, now: number, fade: number): void {
-        setTarget(layer.filter.frequency, spec.frequency, now, fade);
-        setTarget(layer.filter.Q, spec.q, now, fade);
-        setTarget(layer.gain.gain, spec.gain * 0.3, now, fade);
-    }
-
-    private applySwell(layer: Layer, spec: LayerPreset, phaseOffset: number, now: number): void {
-        const mod =
-            1 + spec.swellDepth * Math.sin(this.time * Math.PI * 2 * spec.swellRate + phaseOffset);
-        setTarget(layer.gain.gain, Math.max(0, spec.gain * mod * 0.3), now, 0.5);
+        setTarget(layer.filter.frequency, Math.max(420, spec.frequency), now, fade);
+        setTarget(layer.filter.Q, Math.min(1.4, spec.q), now, fade);
+        setTarget(layer.gain.gain, spec.gain * 0.24, now, fade);
     }
 
     private createLayer(

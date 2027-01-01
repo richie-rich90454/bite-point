@@ -37,9 +37,11 @@ describe("stationary audio hum", () => {
         expect(arp.gain.value).toBe(0);
         expect(perc.gain.value).toBe(0);
 
+        const nodesAtRest = context.stats.oscillators + context.stats.gains;
         for (let frame = 0; frame < 120; frame += 1) {
             music.update(renderState({ speedMps: 0, throttle: 0, rpm: 900 }), 1 / 60);
         }
+        expect(context.stats.oscillators + context.stats.gains).toBe(nodesAtRest);
         expect(pad.gain.value).toBe(0);
         expect(bass.gain.value).toBe(0);
         expect(arp.gain.value).toBe(0);

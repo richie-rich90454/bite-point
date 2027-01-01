@@ -45,6 +45,21 @@ describe("per-car engine audio", () => {
         expect(new Set(centers.map((entry) => entry.join(":"))).size).toBe(cars.length);
     });
 
+    it("keeps all combustion harmonics at or above the firing order with no subharmonic hum", () => {
+        for (const car of cars) {
+            const profile = ENGINE_PROFILES[resolveEngineProfile(car.soundSet)]!;
+            if (profile.firingPerRev === null) {
+                expect(profile.harmonics).toHaveLength(0);
+                expect(profile.motor).not.toBeNull();
+                continue;
+            }
+            for (const harmonic of profile.harmonics) {
+                expect(harmonic.ratio, `${car.soundSet} ratio`).toBeGreaterThanOrEqual(1);
+            }
+            expect(profile.harmonics.length).toBeGreaterThanOrEqual(5);
+        }
+    });
+
     it("keeps legacy sound-set names mapping to a real profile", () => {
         for (const legacy of ["na", "turbo", "hybrid", "electric", "unknown"]) {
             expect(ENGINE_PROFILES[resolveEngineProfile(legacy)]).toBeDefined();

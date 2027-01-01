@@ -30,8 +30,7 @@ export class EngineAudio {
     private motorHighGain: GainNode | null = null;
     private motorWhineOscillator: OscillatorNode | null = null;
     private motorWhineGain: GainNode | null = null;
-    private exhaustPulseOscillator: OscillatorNode | null = null;
-    private exhaustPulseDepth: GainNode | null = null;
+    private shaper: WaveShaperNode | null = null;
     private noiseBuffer: AudioBuffer | null = null;
     private lastThrottle = 0;
     private crackleCooldown = 0;
@@ -86,7 +85,21 @@ export class EngineAudio {
         const harmonicBus = context.createGain();
         harmonicBus.gain.value = 0;
         toneFilter.connect(harmonicBus);
-        harmonicBus.connect(compressor);
+        if (typeof context.createWaveShaper === "function") {
+            const shaper = context.createWaveShaper();
+            const curve = new Float32Array(2048);
+            for (let i = 0; i < curve.length; i += 1) {
+                const x = (i / (curve.length - 1)) * 2 - 1;
+                curve[i] = Math.tanh(x * 1.9);
+            }
+            shaper.curve = curve;
+            shaper.oversample = "2x";
+            harmonicBus.connect(shaper);
+            shaper.connect(compressor);
+            this.shaper = shaper;
+        } else {
+            harmonicBus.connect(compressor);
+        }
         this.toneFilter = toneFilter;
         this.harmonicBus = harmonicBus;
 
@@ -121,9 +134,9 @@ export class EngineAudio {
         this.exhaustSource.buffer = noiseBuffer;
         this.exhaustSource.loop = true;
         this.exhaustFilter = context.createBiquadFilter();
-        this.exhaustFilter.type = "lowpass";
-        this.exhaustFilter.frequency.value = 160;
-        this.exhaustFilter.Q.value = 0.8;
+        this.exhaustFilter.type = "bandpass";
+        this.exhaustFilter.frequency.value = 260;
+        this.exhaustFilter.Q.value = 1.1;
         this.exhaustGain = context.createGain();
         this.exhaustGain.gain.value = 0;
         this.exhaustSource.connect(this.exhaustFilter);
@@ -131,15 +144,6 @@ export class EngineAudio {
         this.exhaustGain.connect(compressor);
         this.exhaustSource.start();
         this.noiseBuffer = noiseBuffer;
-
-        this.exhaustPulseOscillator = context.createOscillator();
-        this.exhaustPulseOscillator.type = "square";
-        this.exhaustPulseOscillator.frequency.value = 60;
-        this.exhaustPulseDepth = context.createGain();
-        this.exhaustPulseDepth.gain.value = 0;
-        this.exhaustPulseOscillator.connect(this.exhaustPulseDepth);
-        this.exhaustPulseDepth.connect(this.exhaustGain.gain);
-        this.exhaustPulseOscillator.start();
 
         this.whistleOscillator = context.createOscillator();
         this.whistleOscillator.type = "sine";
@@ -198,9 +202,9 @@ export class EngineAudio {
         const running = Boolean(state.engineRunning);
         const limiterActive = Boolean(state.fuelCut);
         const firing =
-            profile.firingPerRev === null
+            profile.firingPerRev === null || rpm <= 0.5
                 ? 0
-                : Math.min(320, Math.max(20, (rpm / 60) * profile.firingPerRev));
+                : Math.min(420, (rpm / 60) * profile.firingPerRev);
 
         if (limiterActive) this.limiterPhase += step * 46;
         else this.limiterPhase = 0;
@@ -253,7 +257,7 @@ export class EngineAudio {
             if (intake) {
                 setTarget(
                     this.intakeFilter.frequency,
-                    intake.frequency + rpm * intake.rpm + throttle * 180,
+                    Math.min(7200, intake.frequency + rpm * intake.rpm + throttle * 220),
                     now,
                     0.08,
                 );
@@ -261,10 +265,9 @@ export class EngineAudio {
             }
         }
 
-        let exhaustTarget = 0;
         if (this.exhaustGain && this.exhaustFilter) {
             const exhaust = profile.exhaust;
-            exhaustTarget =
+            const exhaustTarget =
                 exhaust && running
                     ? (exhaust.idle + throttle * exhaust.load) * level * limiterPulse
                     : 0;
@@ -272,17 +275,12 @@ export class EngineAudio {
             if (exhaust) {
                 setTarget(
                     this.exhaustFilter.frequency,
-                    exhaust.frequency + rpm * 0.02 + throttle * 90,
+                    Math.min(5200, exhaust.frequency + rpm * 0.06 + throttle * 220),
                     now,
                     0.09,
                 );
                 setTarget(this.exhaustFilter.Q, exhaust.q + throttle * 0.4, now, 0.1);
             }
-        }
-        if (this.exhaustPulseOscillator && this.exhaustPulseDepth) {
-            const pulseHz = Math.max(20, firing * 0.5);
-            setTarget(this.exhaustPulseOscillator.frequency, pulseHz, now, 0.03);
-            setTarget(this.exhaustPulseDepth.gain, exhaustTarget * 0.62, now, 0.06);
         }
 
         if (this.whistleGain && this.whistleOscillator) {
@@ -407,7 +405,6 @@ export class EngineAudio {
         stopSource(this.motorOscillator);
         stopSource(this.motorHighOscillator);
         stopSource(this.motorWhineOscillator);
-        stopSource(this.exhaustPulseOscillator);
         this.sampleLayers.clear();
         disconnectNode(this.output);
         this.harmonicOscillators = [];
@@ -426,8 +423,6 @@ export class EngineAudio {
         this.motorHighGain = null;
         this.motorWhineOscillator = null;
         this.motorWhineGain = null;
-        this.exhaustPulseOscillator = null;
-        this.exhaustPulseDepth = null;
         this.noiseBuffer = null;
         this.lastThrottle = 0;
         this.crackleCooldown = 0;
@@ -435,6 +430,7 @@ export class EngineAudio {
         this.limiterPhase = 0;
         this.toneFilter = null;
         this.harmonicBus = null;
+        this.shaper = null;
         this.output = null;
     }
 }
