@@ -11,6 +11,16 @@ import { CountryThemeBuilder } from "./CountryTheme";
 import { DesertThemeBuilder } from "./DesertTheme";
 import { IndustrialThemeBuilder } from "./IndustrialTheme";
 import { MapLandmarksBuilder } from "./MapLandmarks";
+import { AlpinePassMap } from "./AlpinePassMap";
+import { BridgeCrossingMap } from "./BridgeCrossingMap";
+import { CoastalHighwayMap } from "./CoastalHighwayMap";
+import { EndlessCurvesMap } from "./EndlessCurvesMap";
+import { EndlessStraightMap } from "./EndlessStraightMap";
+import { ForestRunMap } from "./ForestRunMap";
+import { IndustrialDistrictMap } from "./IndustrialDistrictMap";
+import { SerpentinePassMap } from "./SerpentinePassMap";
+import { SummitMap } from "./SummitMap";
+import { TunnelRunMap } from "./TunnelRunMap";
 import { StructureThemeBuilder } from "./StructureTheme";
 
 export class ThemeBuilder {
@@ -30,6 +40,7 @@ export class ThemeBuilder {
     }
 
     build(theme: string): void {
+        if (this.buildMapWorld()) return;
         if (theme !== "tunnel" && theme !== "bridge" && theme !== "city") {
             new CityStreetBuilder(this.kit).buildDelineators();
         }
@@ -68,6 +79,43 @@ export class ThemeBuilder {
                 return;
             default:
                 new AlpineThemeBuilder(this.kit).buildDefault();
+        }
+    }
+
+    private buildMapWorld(): boolean {
+        switch (this.kit.world.mapId) {
+            case "alpine-pass":
+                new AlpinePassMap(this.kit).build();
+                return true;
+            case "serpentine-pass":
+                new SerpentinePassMap(this.kit).build();
+                return true;
+            case "summit":
+                new SummitMap(this.kit).build();
+                return true;
+            case "forest-run":
+                new ForestRunMap(this.kit).build();
+                return true;
+            case "bridge-crossing":
+                new BridgeCrossingMap(this.kit).build();
+                return true;
+            case "coastal-highway":
+                new CoastalHighwayMap(this.kit).build();
+                return true;
+            case "tunnel-run":
+                new TunnelRunMap(this.kit).build();
+                return true;
+            case "industrial-district":
+                new IndustrialDistrictMap(this.kit).build();
+                return true;
+            case "endless-straight":
+                new EndlessStraightMap(this.kit).build();
+                return true;
+            case "endless-curves":
+                new EndlessCurvesMap(this.kit).build();
+                return true;
+            default:
+                return false;
         }
     }
 }

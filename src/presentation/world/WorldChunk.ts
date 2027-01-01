@@ -27,7 +27,22 @@ export class WorldChunk {
             this.buildMedian(startS, rows);
         }
         const theme = this.world.sample(startS + lengthM * 0.5).segment.theme;
-        if (theme !== "city" && theme !== "bridge" && theme !== "tunnel" && theme !== "country") {
+        const customRailMaps = [
+            "alpine-pass",
+            "serpentine-pass",
+            "forest-run",
+            "bridge-crossing",
+            "coastal-highway",
+            "endless-straight",
+            "endless-curves",
+        ];
+        if (
+            !customRailMaps.includes(this.world.mapId) &&
+            theme !== "city" &&
+            theme !== "bridge" &&
+            theme !== "tunnel" &&
+            theme !== "country"
+        ) {
             this.buildRails(startS, rows);
         }
         new ThemeBuilder(scene, world, materials, this.root, index, startS, lengthM).build(theme);

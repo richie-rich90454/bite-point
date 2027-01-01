@@ -40,7 +40,7 @@ export class WorldGenerator {
         readonly mapId = "",
     ) {
         this.seed = seed >>> 0;
-        this.terrain = new TerrainProfile(this.seed);
+        this.terrain = new TerrainProfile(this.seed, mapId);
         this.route = new RoutePlan(
             this.seed,
             (s) => this.terrain.gradeAt(s),
