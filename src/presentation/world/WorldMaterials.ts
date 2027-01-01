@@ -21,6 +21,8 @@ const TERRAIN_SETS: Record<string, string> = {
     bridge: "concrete",
     city: "concrete",
     summit: "rock",
+    country: "grass",
+    desert: "gravel",
 };
 
 const TERRAIN_TINTS: Record<string, string> = {
@@ -34,6 +36,8 @@ const TERRAIN_TINTS: Record<string, string> = {
     bridge: "#969184",
     city: "#9a968a",
     summit: "#a8a59a",
+    country: "#8ea070",
+    desert: "#cbb894",
 };
 
 export class WorldMaterials {

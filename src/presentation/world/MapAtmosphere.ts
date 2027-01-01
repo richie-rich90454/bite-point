@@ -214,6 +214,8 @@ const THEME_FALLBACKS: Record<string, string> = {
     bridge: "bridge-crossing",
     straight: "endless-straight",
     tutorial: "proving-ground",
+    country: "endless-curves",
+    desert: "endless-straight",
 };
 
 export function getAtmospherePreset(mapId: string, theme?: string): AtmospherePreset {

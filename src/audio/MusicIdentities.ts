@@ -280,6 +280,8 @@ const THEME_TO_MUSIC: Record<string, string> = {
     sweep: "endless-curves",
     straight: "endless-straight",
     tutorial: "proving-ground",
+    country: "endless-curves",
+    desert: "endless-straight",
 };
 
 export function resolveMusicKey(mapId: string, theme?: string): string {

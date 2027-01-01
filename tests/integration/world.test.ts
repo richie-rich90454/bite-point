@@ -8,7 +8,7 @@ const CHUNK_LENGTH_M = 160;
 const LATERALS = [-100, -42, -12, 0, 12, 42, 100];
 
 function worldFor(map: MapDefinition): WorldGenerator {
-    return new WorldGenerator(map.seed, map.routeMode, map.themeSequence);
+    return new WorldGenerator(map.seed, map.routeMode, map.themeSequence, map.id);
 }
 
 describe("map catalog", () => {
@@ -81,6 +81,10 @@ describe("themed endless generation", () => {
         expect(worldFor(getMap("forest-run")!).segmentAt(500).theme).toBe("forest");
         expect(worldFor(getMap("tunnel-run")!).segmentAt(500).theme).toBe("tunnel");
         expect(worldFor(getMap("bridge-crossing")!).segmentAt(500).theme).toBe("bridge");
+        expect(worldFor(getMap("bridge-crossing")!).segmentAt(9000).theme).toBe("bridge");
+        expect(worldFor(getMap("endless-curves")!).segmentAt(500).theme).toBe("country");
+        expect(worldFor(getMap("endless-curves")!).segmentAt(9000).theme).toBe("country");
+        expect(worldFor(getMap("endless-straight")!).segmentAt(0).theme).toBe("desert");
     });
 
     it("is deterministic for every map", () => {

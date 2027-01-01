@@ -18,6 +18,8 @@ const FOG_PALETTE: Record<string, [number, number, number, number]> = {
     bridge: [0.7, 0.78, 0.84, 0.0009],
     city: [0.65, 0.68, 0.7, 0.0012],
     summit: [0.78, 0.82, 0.86, 0.0006],
+    country: [0.72, 0.8, 0.78, 0.0011],
+    desert: [0.84, 0.78, 0.68, 0.0007],
 };
 
 export class WorldStreamer {
@@ -73,7 +75,7 @@ export class WorldStreamer {
         const projected = this.world.project(position.x, position.y, this.lastS);
         this.lastS = projected.s;
         const theme = this.world.sample(this.lastS).segment.theme;
-        const fog = FOG_PALETTE[theme] ?? FOG_PALETTE.sweep!;
+        const fog = FOG_PALETTE[theme] ?? FOG_PALETTE.proving!;
         this.scene.fogColor.set(fog[0], fog[1], fog[2]);
         this.scene.fogDensity = fog[3];
         const forward = Math.max(500, drawDistanceM);

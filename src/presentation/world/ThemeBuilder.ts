@@ -7,6 +7,8 @@ import { AlpineThemeBuilder } from "./AlpineTheme";
 import { CityStreetBuilder } from "./CityStreet";
 import { CityThemeBuilder } from "./CityTheme";
 import { CoastThemeBuilder } from "./CoastTheme";
+import { CountryThemeBuilder } from "./CountryTheme";
+import { DesertThemeBuilder } from "./DesertTheme";
 import { IndustrialThemeBuilder } from "./IndustrialTheme";
 import { MapLandmarksBuilder } from "./MapLandmarks";
 import { StructureThemeBuilder } from "./StructureTheme";
@@ -57,6 +59,12 @@ export class ThemeBuilder {
                 return;
             case "summit":
                 new AlpineThemeBuilder(this.kit).buildAlpine(true);
+                return;
+            case "country":
+                new CountryThemeBuilder(this.kit).buildCountry();
+                return;
+            case "desert":
+                new DesertThemeBuilder(this.kit).buildDesert();
                 return;
             default:
                 new AlpineThemeBuilder(this.kit).buildDefault();

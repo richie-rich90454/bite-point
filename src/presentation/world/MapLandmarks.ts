@@ -95,6 +95,7 @@ export class MapLandmarksBuilder {
                 return;
             case "straight":
             case "tutorial":
+            case "proving":
                 this.buildOpenRoad();
                 return;
             default:

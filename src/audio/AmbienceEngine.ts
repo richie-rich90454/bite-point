@@ -194,6 +194,8 @@ const THEME_AMBIENCE: Record<string, string> = {
     sweep: "hills",
     straight: "plain",
     tutorial: "lot",
+    country: "hills",
+    desert: "plain",
 };
 
 export function resolveAmbienceKey(mapId: string, theme?: string): string {

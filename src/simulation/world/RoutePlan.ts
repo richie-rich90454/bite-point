@@ -39,6 +39,12 @@ const THEME_BY_KIND: Record<RouteKind, string> = {
     summit: "summit",
 };
 
+const MAP_THEME_OVERRIDES: Record<string, Partial<Record<RouteKind, string>>> = {
+    "endless-curves": { sweep: "country", esses: "country" },
+    "endless-straight": { straight: "desert" },
+    "bridge-crossing": { coast: "bridge" },
+};
+
 export interface RouteSegmentState {
     segment: RouteSegment;
     length: number;
@@ -103,6 +109,7 @@ export class RoutePlan {
         gradeAt: (s: number) => number,
         readonly mode: RouteMode = "curved",
         readonly themeSequence: readonly RouteKind[] = [],
+        readonly mapId = "",
     ) {
         this.seed = seed >>> 0;
         this.gradeAt = gradeAt;
@@ -117,11 +124,15 @@ export class RoutePlan {
             bankRad: 0,
             halfWidthM: 16,
             surface: "asphalt",
-            theme: themeSequence[0] ? THEME_BY_KIND[themeSequence[0]] : THEME_BY_KIND.straight,
+            theme: this.themeFor(themeSequence[0] ?? "straight"),
         };
     }
 
     private readonly straight: RouteSegment;
+
+    private themeFor(kind: RouteKind): string {
+        return MAP_THEME_OVERRIDES[this.mapId]?.[kind] ?? THEME_BY_KIND[kind];
+    }
 
     segmentAt(s: number): RouteSegment {
         if (this.mode === "straight") return this.straight;
@@ -329,7 +340,7 @@ export class RoutePlan {
             bumpSigmaM,
             halfWidthM,
             surface: "asphalt",
-            theme: THEME_BY_KIND[kind],
+            theme: this.themeFor(kind),
         };
     }
 
@@ -370,7 +381,7 @@ export class RoutePlan {
             bankRad: 0,
             halfWidthM: 7,
             surface: "asphalt",
-            theme: THEME_BY_KIND.tutorial,
+            theme: this.themeFor("tutorial"),
         };
         return {
             segment,

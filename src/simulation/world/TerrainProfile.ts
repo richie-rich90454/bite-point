@@ -112,6 +112,9 @@ export class TerrainProfile {
                 noise * 2
             );
         }
+        if (theme === "desert") {
+            return base + 0.25 * this.noise.fbm2(worldX * 0.02, worldY * 0.02);
+        }
         const noiseAmplitude = Math.min(1, beyond / 25) * 5;
         if (noiseAmplitude === 0) return base;
         return base + noiseAmplitude * this.noise.fbm2(worldX * 0.012, worldY * 0.012);
@@ -127,6 +130,8 @@ function offRoadSurface(theme: string): SurfaceKind {
         case "mountain":
         case "industrial":
         case "tunnel":
+            return "dirt";
+        case "desert":
             return "dirt";
         default:
             return "grass";

@@ -5,7 +5,9 @@ export class FoliageBuilder {
     constructor(private readonly kit: ThemeKit) {}
 
     addTrees(count: number, conifer: boolean): void {
-        const themes = conifer ? ["alpine", "mountain", "summit"] : ["forest", "proving", "coast"];
+        const themes = conifer
+            ? ["alpine", "mountain", "summit"]
+            : ["forest", "proving", "coast", "country"];
         for (let i = 0; i < count; i += 1) {
             const s = this.kit.startS + this.kit.random() * this.kit.lengthM;
             if (!this.kit.isTheme(s, ...themes)) continue;

@@ -46,6 +46,7 @@ export class WorldGenerator {
             (s) => this.terrain.gradeAt(s),
             routeMode,
             themeSequence,
+            mapId,
         );
         this.path = new RoadPath(this.route);
         this.scratchPath = {
