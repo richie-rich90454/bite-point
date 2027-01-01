@@ -1,152 +1,13 @@
 import type { VehicleRenderState } from "../simulation/vehicle/VehicleTypes";
 import { clamp01, disconnectNode, setTarget, stopSource } from "./AudioUtils";
+import { ENGINE_PROFILES, resolveEngineProfile, type Profile } from "./EngineProfiles";
+import { EngineSampleLayers, type EngineAudioOptions } from "./EngineSamples";
+import { playBlowOff, playCrackle } from "./EngineTransients";
 
-export type EngineSoundSet = "na" | "turbo" | "hybrid" | "electric";
-
-export interface EngineSampleUrls {
-    idle?: string;
-    load?: string;
-    high?: string;
-}
-
-export interface EngineAudioOptions {
-    samples?: EngineSampleUrls;
-    sampleGain?: number;
-}
-
-interface HarmonicSpec {
-    ratio: number;
-    level: number;
-    type: OscillatorType;
-}
-
-interface MotorSpec {
-    base: number;
-    speed: number;
-    load: number;
-    level: number;
-    harmonic: number;
-    whineBase: number;
-    whineSpeed: number;
-    whineLoad: number;
-    whineLevel: number;
-}
-
-interface Profile {
-    usesStarter: boolean;
-    /** Firing events per revolution. Null means no combustion engine (electric). */
-    firingPerRev: number | null;
-    harmonics: HarmonicSpec[];
-    gain: { idle: number; load: number };
-    lowpass: { base: number; rpm: number; load: number; max: number };
-    intake: { frequency: number; q: number; idle: number; load: number; rpm: number } | null;
-    exhaust: { frequency: number; q: number; idle: number; load: number } | null;
-    whistle: { base: number; rpm: number; span: number; load: number; minRpm: number } | null;
-    motor: MotorSpec | null;
-}
-
-interface SampleLayer {
-    source: AudioBufferSourceNode;
-    gain: GainNode;
-}
+export type { EngineAudioOptions, EngineSampleUrls } from "./EngineSamples";
+export type EngineSoundSet = string;
 
 const MAX_HARMONICS = 6;
-
-const PROFILES: Record<EngineSoundSet, Profile> = {
-    na: {
-        usesStarter: true,
-        firingPerRev: 2,
-        harmonics: [
-            { ratio: 0.5, level: 0.26, type: "sine" },
-            { ratio: 1, level: 0.48, type: "sawtooth" },
-            { ratio: 2, level: 0.22, type: "triangle" },
-            { ratio: 3, level: 0.12, type: "sine" },
-            { ratio: 4, level: 0.06, type: "triangle" },
-            { ratio: 6, level: 0.035, type: "sine" },
-        ],
-        gain: { idle: 0.16, load: 0.32 },
-        lowpass: { base: 360, rpm: 0.24, load: 1500, max: 6200 },
-        intake: { frequency: 680, q: 1.3, idle: 0.005, load: 0.055, rpm: 0.075 },
-        exhaust: { frequency: 140, q: 0.85, idle: 0.013, load: 0.075 },
-        whistle: null,
-        motor: null,
-    },
-    turbo: {
-        usesStarter: true,
-        firingPerRev: 2,
-        harmonics: [
-            { ratio: 0.5, level: 0.16, type: "sine" },
-            { ratio: 1, level: 0.31, type: "triangle" },
-            { ratio: 2, level: 0.17, type: "sawtooth" },
-            { ratio: 3, level: 0.09, type: "sine" },
-            { ratio: 3.5, level: 0.075, type: "sine" },
-            { ratio: 5, level: 0.04, type: "triangle" },
-        ],
-        gain: { idle: 0.12, load: 0.28 },
-        lowpass: { base: 480, rpm: 0.36, load: 1850, max: 7200 },
-        intake: { frequency: 860, q: 2, idle: 0.003, load: 0.075, rpm: 0.12 },
-        exhaust: { frequency: 165, q: 0.8, idle: 0.01, load: 0.08 },
-        whistle: { base: 1500, rpm: 0.58, span: 2300, load: 0.06, minRpm: 1400 },
-        motor: null,
-    },
-    hybrid: {
-        usesStarter: true,
-        firingPerRev: 1.5,
-        harmonics: [
-            { ratio: 0.5, level: 0.2, type: "sine" },
-            { ratio: 1, level: 0.28, type: "triangle" },
-            { ratio: 2, level: 0.15, type: "sawtooth" },
-            { ratio: 3, level: 0.06, type: "sine" },
-            { ratio: 4, level: 0.035, type: "triangle" },
-            { ratio: 6, level: 0.02, type: "sine" },
-        ],
-        gain: { idle: 0.085, load: 0.19 },
-        lowpass: { base: 460, rpm: 0.25, load: 950, max: 5000 },
-        intake: { frequency: 760, q: 1.4, idle: 0.004, load: 0.04, rpm: 0.06 },
-        exhaust: { frequency: 160, q: 0.82, idle: 0.007, load: 0.045 },
-        whistle: null,
-        motor: {
-            base: 210,
-            speed: 24,
-            load: 0.03,
-            level: 0.045,
-            harmonic: 2.03,
-            whineBase: 900,
-            whineSpeed: 55,
-            whineLoad: 0.012,
-            whineLevel: 0.018,
-        },
-    },
-    electric: {
-        usesStarter: false,
-        firingPerRev: null,
-        harmonics: [],
-        gain: { idle: 0, load: 0 },
-        lowpass: { base: 900, rpm: 0, load: 0, max: 9000 },
-        intake: null,
-        exhaust: null,
-        whistle: null,
-        motor: {
-            base: 260,
-            speed: 34,
-            load: 0.065,
-            level: 0.12,
-            harmonic: 2.02,
-            whineBase: 1500,
-            whineSpeed: 85,
-            whineLoad: 0.03,
-            whineLevel: 0.05,
-        },
-    },
-};
-
-const normalizeSoundSet = (soundSet: string): EngineSoundSet => {
-    const key = soundSet.trim().toLowerCase();
-    if (key === "ev" || key.includes("electric")) return "electric";
-    if (key.includes("hybrid")) return "hybrid";
-    if (key.includes("turbo")) return "turbo";
-    return "na";
-};
 
 export class EngineAudio {
     private context: AudioContext | null = null;
@@ -177,17 +38,12 @@ export class EngineAudio {
     private blowOffCooldown = 0;
     private limiterPhase = 0;
     private soundSet: EngineSoundSet = "na";
-    private profile: Profile = PROFILES.na;
-    private sampleLayers: Partial<Record<keyof EngineSampleUrls, SampleLayer>> = {};
-    private sampleOptions: EngineSampleUrls = {};
-    private sampleGain = 0.55;
+    private profile: Profile = ENGINE_PROFILES.na!;
+    private readonly sampleLayers: EngineSampleLayers;
     private sampleToken = 0;
 
     constructor(soundSet: string = "na", options: EngineAudioOptions = {}) {
-        this.sampleOptions = { ...options.samples };
-        if (typeof options.sampleGain === "number" && Number.isFinite(options.sampleGain)) {
-            this.sampleGain = clamp01(options.sampleGain);
-        }
+        this.sampleLayers = new EngineSampleLayers(options);
         this.setSoundSet(soundSet);
     }
 
@@ -200,8 +56,8 @@ export class EngineAudio {
     }
 
     setSoundSet(soundSet: string): void {
-        this.soundSet = normalizeSoundSet(soundSet);
-        this.profile = PROFILES[this.soundSet];
+        this.soundSet = resolveEngineProfile(soundSet);
+        this.profile = ENGINE_PROFILES[this.soundSet] ?? ENGINE_PROFILES.na!;
         if (this.context) this.applyProfile();
     }
 
@@ -322,7 +178,11 @@ export class EngineAudio {
         this.motorWhineOscillator.start();
 
         this.applyProfile();
-        void this.loadSamples(context, token);
+        void this.sampleLayers.load(
+            context,
+            this.output,
+            () => token === this.sampleToken && this.context === context,
+        );
     }
 
     update(state: VehicleRenderState, engineLevel: number, dt = 1 / 60): void {
@@ -499,140 +359,20 @@ export class EngineAudio {
             setTarget(this.motorWhineGain.gain, target, now, 0.08);
         }
 
-        this.updateSamples(now, running, level, throttle, rpm);
+        this.sampleLayers.update(now, running, level, throttle, rpm);
 
         this.crackleCooldown = Math.max(0, this.crackleCooldown - step);
         this.blowOffCooldown = Math.max(0, this.blowOffCooldown - step);
         const lifting = this.lastThrottle > 0.35 && throttle < 0.08;
         if (running && rpm > 2200 && (lifting || limiterActive) && this.crackleCooldown <= 0) {
-            this.playCrackle(now, rpm);
+            playCrackle(context, this.output, this.noiseBuffer, now, rpm);
             this.crackleCooldown = 0.035 + Math.random() * 0.13;
         }
         if (running && profile.whistle && lifting && rpm > 2800 && this.blowOffCooldown <= 0) {
-            this.playBlowOff(now);
+            playBlowOff(context, this.output, this.noiseBuffer, now);
             this.blowOffCooldown = 0.35;
         }
         this.lastThrottle = throttle;
-    }
-
-    private updateSamples(
-        now: number,
-        running: boolean,
-        level: number,
-        throttle: number,
-        rpm: number,
-    ): void {
-        const sampleLevel = running ? level * this.sampleGain : 0;
-        const rpmNorm = clamp01(rpm / 7000);
-        const idle = this.sampleLayers.idle;
-        const load = this.sampleLayers.load;
-        const high = this.sampleLayers.high;
-        if (idle) {
-            setTarget(idle.gain.gain, clamp01(1 - rpm / 2800) * sampleLevel, now, 0.12);
-            setTarget(idle.source.playbackRate, 0.75 + rpmNorm * 0.5, now, 0.1);
-        }
-        if (load) {
-            setTarget(load.gain.gain, clamp01(throttle * (0.3 + rpmNorm)) * sampleLevel, now, 0.1);
-            setTarget(load.source.playbackRate, 0.8 + rpmNorm * 0.6, now, 0.1);
-        }
-        if (high) {
-            setTarget(
-                high.gain.gain,
-                clamp01((rpm - 3200) / 3200 + throttle * 0.2) * sampleLevel,
-                now,
-                0.1,
-            );
-            setTarget(high.source.playbackRate, 0.85 + rpmNorm * 0.65, now, 0.1);
-        }
-    }
-
-    private async loadSamples(context: AudioContext, token: number): Promise<void> {
-        const entries = Object.entries(this.sampleOptions).filter(
-            (entry): entry is [keyof EngineSampleUrls, string] =>
-                typeof entry[1] === "string" && entry[1].length > 0,
-        );
-        if (entries.length === 0) return;
-        if (typeof fetch !== "function" || typeof context.decodeAudioData !== "function") return;
-        await Promise.all(
-            entries.map(async ([key, url]) => {
-                try {
-                    const response = await fetch(url);
-                    if (!response.ok) return;
-                    const data = await response.arrayBuffer();
-                    const buffer = await context.decodeAudioData(data);
-                    if (!buffer || token !== this.sampleToken || this.context !== context) return;
-                    this.createSampleLayer(context, key, buffer);
-                } catch {
-                    // Missing or undecodable samples: keep the synthesized engine.
-                }
-            }),
-        );
-    }
-
-    private createSampleLayer(
-        context: AudioContext,
-        key: keyof EngineSampleUrls,
-        buffer: AudioBuffer,
-    ): void {
-        if (!this.output || this.context !== context) return;
-        const existing = this.sampleLayers[key];
-        if (existing) {
-            stopSource(existing.source);
-            disconnectNode(existing.gain);
-        }
-        const source = context.createBufferSource();
-        source.buffer = buffer;
-        source.loop = true;
-        const gain = context.createGain();
-        gain.gain.value = 0;
-        source.connect(gain);
-        gain.connect(this.output);
-        source.start();
-        this.sampleLayers[key] = { source, gain };
-    }
-
-    private playCrackle(now: number, rpm: number): void {
-        const context = this.context;
-        if (!context || !this.output || !this.noiseBuffer) return;
-        const source = context.createBufferSource();
-        source.buffer = this.noiseBuffer;
-        const highpass = context.createBiquadFilter();
-        highpass.type = "highpass";
-        highpass.frequency.value = 700;
-        const lowpass = context.createBiquadFilter();
-        lowpass.type = "lowpass";
-        lowpass.frequency.value = 2200 + Math.min(2600, rpm * 0.35);
-        const gain = context.createGain();
-        const peak = 0.018 + Math.random() * 0.035;
-        const duration = 0.035 + Math.random() * 0.06;
-        gain.gain.setValueAtTime(peak, now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        source.connect(highpass);
-        highpass.connect(lowpass);
-        lowpass.connect(gain);
-        gain.connect(this.output);
-        source.start(now);
-        source.stop(now + duration + 0.02);
-    }
-
-    private playBlowOff(now: number): void {
-        const context = this.context;
-        if (!context || !this.output || !this.noiseBuffer) return;
-        const source = context.createBufferSource();
-        source.buffer = this.noiseBuffer;
-        const filter = context.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.frequency.value = 1500;
-        filter.Q.value = 0.9;
-        const gain = context.createGain();
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.055, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
-        source.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.output);
-        source.start(now);
-        source.stop(now + 0.26);
     }
 
     dispose(): void {
@@ -668,11 +408,7 @@ export class EngineAudio {
         stopSource(this.motorHighOscillator);
         stopSource(this.motorWhineOscillator);
         stopSource(this.exhaustPulseOscillator);
-        for (const layer of Object.values(this.sampleLayers)) {
-            if (!layer) continue;
-            stopSource(layer.source);
-            disconnectNode(layer.gain);
-        }
+        this.sampleLayers.clear();
         disconnectNode(this.output);
         this.harmonicOscillators = [];
         this.harmonicGains = [];
@@ -693,7 +429,6 @@ export class EngineAudio {
         this.exhaustPulseOscillator = null;
         this.exhaustPulseDepth = null;
         this.noiseBuffer = null;
-        this.sampleLayers = {};
         this.lastThrottle = 0;
         this.crackleCooldown = 0;
         this.blowOffCooldown = 0;

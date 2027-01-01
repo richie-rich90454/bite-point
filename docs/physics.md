@@ -1,6 +1,6 @@
 # Physics
 
-The model is designed to be explainable. Every observable behaviour should come from a mechanical equation or a documented approximation, not a scripted exception. All internal quantities use SI units.
+The model is designed to be explainable. Every observable behavior should come from a mechanical equation or a documented approximation, not a scripted exception. All internal quantities use SI units.
 
 ## Engine
 
@@ -91,7 +91,7 @@ Service brake torque is progressive with pedal travel and split front/rear by th
 `SuspensionModel` provides a spring/damper/bump-stop force and converts load to compression. The vehicle uses a quasi-static load model:
 
 - static front/rear loads from mass distribution;
-- longitudinal transfer from previous-step acceleration and centre-of-gravity height;
+- longitudinal transfer from previous-step acceleration and center-of-gravity height;
 - lateral transfer by axle with a front/rear roll-share;
 - wheel lift is represented by clamping each wheel load at zero;
 - slope reduces the normal component of weight.

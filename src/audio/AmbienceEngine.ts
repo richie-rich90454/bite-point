@@ -326,13 +326,13 @@ export class AmbienceEngine {
     private setLayer(layer: Layer, spec: LayerPreset, now: number, fade: number): void {
         setTarget(layer.filter.frequency, spec.frequency, now, fade);
         setTarget(layer.filter.Q, spec.q, now, fade);
-        setTarget(layer.gain.gain, spec.gain, now, fade);
+        setTarget(layer.gain.gain, spec.gain * 0.55, now, fade);
     }
 
     private applySwell(layer: Layer, spec: LayerPreset, phaseOffset: number, now: number): void {
         const mod =
             1 + spec.swellDepth * Math.sin(this.time * Math.PI * 2 * spec.swellRate + phaseOffset);
-        setTarget(layer.gain.gain, Math.max(0, spec.gain * mod), now, 0.5);
+        setTarget(layer.gain.gain, Math.max(0, spec.gain * mod * 0.55), now, 0.5);
     }
 
     private createLayer(

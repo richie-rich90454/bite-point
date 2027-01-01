@@ -14,7 +14,7 @@ The game ships a twelve-car manual-transmission roster in `src/data/cars.json`, 
 
 The other tiers cover naturally aspirated, turbo, hybrid and electric powertrains with front-, rear- and all-wheel drive. Every car uses the six-speed H-pattern in this build. The Bite Point Mach 1 electric is the record car: low drag, tall gearing and a 3,000 Nm peak take it beyond 900 km/h and through Mach 1 on the endless straight.
 
-The rendered cars use eight original CC0 Grab3D bodies: 1990s compact, 1990s sedan, hatchback, muscle car, rally car, 1990s sports car, electric car and coupe. Each keeps its authored body texture and colour, with animated wheel pivots and a shared detailed cockpit. No manufacturer logos or copyrighted branding are included. Model sources, hashes and licences are recorded in `src/assets/assets.json` and `src/assets/LICENSE-grab3d-models.txt`.
+The rendered cars use eight original CC0 Grab3D bodies: 1990s compact, 1990s sedan, hatchback, muscle car, rally car, 1990s sports car, electric car and coupe. Each keeps its authored body texture and color, with animated wheel pivots and a shared detailed cockpit. No manufacturer logos or copyrighted branding are included. Model sources, hashes and licences are recorded in `src/assets/assets.json` and `src/assets/LICENSE-grab3d-models.txt`.
 
 The top-tier configuration also lives in `src/data/reference-compact.json`; the catalog in `src/data/CarCatalog.ts` validates every car at startup.
 
@@ -70,7 +70,7 @@ Errors are returned as a readable list and thrown before the application constru
 
 To move beyond an estimated reference car:
 
-1. Select a roadworthy reference vehicle and record VIN-level specification, modifications, tyre make/size and test mass.
+1. Select a roadworthy reference vehicle and record VIN-level specification, modifications, tire make/size and test mass.
 2. Measure or obtain engine torque, idle behavior, drivetrain ratios, final drive, wheel radius/inertia and clutch capacity.
 3. Record acceleration, braking, coast-down and steady-state cornering time series on a closed course.
 4. Fit tire and drag parameters against the time series, not just final values.
@@ -81,6 +81,6 @@ Until that work is complete, the bundled values are a playable, internally consi
 
 ## Proving-straight calibration
 
-The reference configuration uses a 0.84 sixth-gear ratio and an estimated 0.58 m² drag area. These are gameplay calibration estimates, not measurements from a production car. The shorter sixth keeps the engine nearer its useful power band at high speed. Optional downforce and lift coefficients are estimated and validated only for finite, bounded behaviour, not for production-car accuracy. Rolling resistance opposes velocity in both forward and reverse.
+The reference configuration uses a 0.84 sixth-gear ratio and an estimated 0.58 m² drag area. These are gameplay calibration estimates, not measurements from a production car. The shorter sixth keeps the engine nearer its useful power band at high speed. Optional downforce and lift coefficients are estimated and validated only for finite, bounded behavior, not for production-car accuracy. Rolling resistance opposes velocity in both forward and reverse.
 
-The closed-course regression launches from rest, uses clutch-operated upshifts, exceeds 200 km/h in sixth, and brakes to rest before the end of the six-kilometre straight. The endless regression verifies a benchmark 0-100 km/h run and a top speed beyond 500 km/h on the endless straight, and the Mach 1 regression verifies a top speed beyond 900 km/h and a full-lock steering input at 500 km/h that stays finite and directional. A separate high-speed test forces 90 m/s and verifies finite loads and state. A neutral coast test verifies that rolling resistance removes speed in both directions. This checks internal consistency, not real-car accuracy.
+The closed-course regression launches from rest, uses clutch-operated upshifts, exceeds 200 km/h in sixth, and brakes to rest before the end of the six-kilometer straight. The endless regression verifies a benchmark 0-100 km/h run and a top speed beyond 500 km/h on the endless straight, and the Mach 1 regression verifies a top speed beyond 900 km/h and a full-lock steering input at 500 km/h that stays finite and directional. A separate high-speed test forces 90 m/s and verifies finite loads and state. A neutral coast test verifies that rolling resistance removes speed in both directions. This checks internal consistency, not real-car accuracy.

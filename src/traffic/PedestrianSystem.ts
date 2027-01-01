@@ -24,7 +24,7 @@ export interface PedestrianOptions {
     despawnRadius?: number;
 }
 
-/** Sidewalk strip centre line: CITY_ROAD_HALF_M + half of the 5 m sidewalk. */
+/** Sidewalk strip center line: CITY_ROAD_HALF_M + half of the 5 m sidewalk. */
 export const PEDESTRIAN_SIDEWALK_OFFSET_M = CITY_ROAD_HALF_M + CITY_SIDEWALK_M / 2;
 
 const SIDE_M = CITY_BLOCK_M - PEDESTRIAN_SIDEWALK_OFFSET_M * 2;

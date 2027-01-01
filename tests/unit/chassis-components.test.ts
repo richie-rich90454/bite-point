@@ -49,7 +49,7 @@ describe("SteeringModel", () => {
         expect(steering.angleRad).toBeLessThanOrEqual(config.steering.rateRadPerSec / 250 + 1e-9);
     });
 
-    it("reduces maximum angle at speed and self-centres", () => {
+    it("reduces maximum angle at speed and self-centers", () => {
         const low = steering.maxAngleAtSpeed(0);
         const high = steering.maxAngleAtSpeed(30);
         expect(high).toBeLessThan(low);

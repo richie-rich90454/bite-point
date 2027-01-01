@@ -13,7 +13,7 @@ export interface CarModelDefinition {
     readonly url: string;
     /** Uniform scale applied to the imported model. */
     readonly scale: number;
-    /** Offset in car space (x, y, z), in metres. */
+    /** Offset in car space (x, y, z), in meters. */
     readonly offset: readonly [number, number, number];
     /** Material-name fragment used to find the paintable body material. */
     readonly paintMaterial: string;

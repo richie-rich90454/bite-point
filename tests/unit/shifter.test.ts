@@ -10,7 +10,7 @@ const makeShifter = (): HPatternShifter =>
     });
 
 describe("HPatternShifter", () => {
-    it("starts in neutral in the centre gate", () => {
+    it("starts in neutral in the center gate", () => {
         const shifter = makeShifter();
         expect(shifter.selectedGear).toBe(0);
         expect(shifter.gate).toBe(1);

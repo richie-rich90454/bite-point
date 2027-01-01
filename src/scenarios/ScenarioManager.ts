@@ -292,7 +292,7 @@ export const SCENARIOS: ScenarioDefinition[] = [
             "Start on the 9% gentle hill in first gear with the clutch depressed.",
             "Hold the brake with S, or the handbrake with Space.",
             "Find the bite point, then release the brake as the car begins to pull.",
-            "Reach the top without rolling back more than 1 metre.",
+            "Reach the top without rolling back more than 1 meter.",
         ],
         world: "legacy",
         start: { x: 30, y: -9.5, heading: 0, gear: 1, engineRunning: true },

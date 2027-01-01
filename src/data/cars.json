@@ -7,7 +7,7 @@
         "drivetrain": "FWD",
         "modelId": "commuter-hatch",
         "paintColor": "#b9c4c9",
-        "soundSet": "inline-four",
+        "soundSet": "commuter-inline-four",
         "config": {
             "schemaVersion": 1,
             "id": "commuter-16-6mt",
@@ -193,7 +193,7 @@
         "drivetrain": "FWD",
         "modelId": "city-sedan",
         "paintColor": "#5d6b74",
-        "soundSet": "inline-four",
+        "soundSet": "sedan-inline-four",
         "config": {
             "schemaVersion": 1,
             "id": "sedan-20-6mt",
@@ -378,7 +378,7 @@
         "drivetrain": "FWD",
         "modelId": "hot-hatch",
         "paintColor": "#d84b2a",
-        "soundSet": "turbo-four",
+        "soundSet": "hot-hatch-turbo-four",
         "config": {
             "schemaVersion": 1,
             "id": "hot-hatch-20t-6mt",
@@ -564,7 +564,7 @@
         "drivetrain": "RWD",
         "modelId": "muscle-coupe",
         "paintColor": "#1f2a44",
-        "soundSet": "cross-plane-v8",
+        "soundSet": "muscle-cross-plane-v8",
         "config": {
             "schemaVersion": 1,
             "id": "muscle-50-v8-6mt",
@@ -749,7 +749,7 @@
         "drivetrain": "AWD",
         "modelId": "rally-sedan",
         "paintColor": "#2e6fb7",
-        "soundSet": "turbo-four",
+        "soundSet": "rally-turbo-four",
         "config": {
             "schemaVersion": 1,
             "id": "rally-special-20t-6mt",
@@ -934,7 +934,7 @@
         "drivetrain": "RWD",
         "modelId": "sports-coupe",
         "paintColor": "#e2c044",
-        "soundSet": "turbo-six",
+        "soundSet": "sports-turbo-six",
         "config": {
             "schemaVersion": 1,
             "id": "sports-coupe-30t-6mt",
@@ -1120,7 +1120,7 @@
         "drivetrain": "RWD",
         "modelId": "track-coupe",
         "paintColor": "#7ac142",
-        "soundSet": "high-rev-six",
+        "soundSet": "track-high-rev-six",
         "config": {
             "schemaVersion": 1,
             "id": "track-special-35-v6-6mt",
@@ -1305,7 +1305,7 @@
         "drivetrain": "AWD",
         "modelId": "supercar",
         "paintColor": "#111318",
-        "soundSet": "flat-plane-v8",
+        "soundSet": "supercar-flat-plane-v8",
         "config": {
             "schemaVersion": 1,
             "id": "supercar-40tt-v8-6mt",
@@ -1490,7 +1490,7 @@
         "drivetrain": "RWD",
         "modelId": "gt-coupe",
         "paintColor": "#f0f0f0",
-        "soundSet": "v10",
+        "soundSet": "gt-v10",
         "config": {
             "schemaVersion": 1,
             "id": "gt-52-v10-6mt",
@@ -2045,7 +2045,7 @@
         "drivetrain": "AWD",
         "modelId": "reference-coupe",
         "paintColor": "#4f5b66",
-        "soundSet": "performance-six",
+        "soundSet": "performance-turbo-six",
         "config": {
             "schemaVersion": 1,
             "id": "reference-performance-6mt",

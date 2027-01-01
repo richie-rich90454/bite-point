@@ -37,10 +37,10 @@ Latest local result after implementation: all 157 deterministic tests pass acros
 
 ## What is not yet validated
 
-- Absolute acceleration, braking distance, cornering g and hill-start behaviour against a measured reference vehicle.
+- Absolute acceleration, braking distance, cornering g and hill-start behavior against a measured reference vehicle.
 - Full six-degree-of-freedom chassis, suspension travel and vertical body dynamics.
 - Tire temperature/wear and their effect on grip.
-- Collision against arbitrary road meshes, kerbs or props.
+- Collision against arbitrary road meshes, curbs or props.
 - Long-duration thermal soak, repeated hill starts and clutch wear over many sessions.
 - Controller/wheel hardware matrix and force feedback.
 - 120 FPS on named target hardware; headless browser screenshots run on software rendering and are not a performance measurement.
@@ -51,7 +51,7 @@ Latest local result after implementation: all 157 deterministic tests pass acros
 When measured data becomes available, each report should record:
 
 1. Reference vehicle and configuration identifier.
-2. Measurement conditions, tyres, mass, surface and ambient conditions.
+2. Measurement conditions, tires, mass, surface and ambient conditions.
 3. Reference time series and simulation output.
 4. Error metrics over the full time series (RMSE, peak error, phase error), not only final values.
 5. Parameter changes and their provenance.

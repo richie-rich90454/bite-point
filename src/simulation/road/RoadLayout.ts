@@ -1,4 +1,4 @@
-/** Shared simulation coordinates in metres. Renderers convert x-forward to Babylon z. */
+/** Shared simulation coordinates in meters. Renderers convert x-forward to Babylon z. */
 export const PROVING_STRAIGHT = { startX: -300, endX: 6000, centerY: -110, halfWidth: 10 } as const;
 
 export function isPavedSurface(x: number, y: number): boolean {

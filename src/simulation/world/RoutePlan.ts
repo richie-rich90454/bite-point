@@ -141,15 +141,15 @@ export class RoutePlan {
         let x = state.startX;
         let y = state.startY;
         let heading = state.startHeading;
-        let travelled = 0;
-        while (travelled < total) {
-            const step = Math.min(INTEGRATION_STEP, total - travelled);
-            const curvature = curvatureAtDistance(state, travelled + step * 0.5);
+        let traveled = 0;
+        while (traveled < total) {
+            const step = Math.min(INTEGRATION_STEP, total - traveled);
+            const curvature = curvatureAtDistance(state, traveled + step * 0.5);
             const midpointHeading = heading + step * 0.5 * curvature;
             x += step * Math.cos(midpointHeading);
             y += step * Math.sin(midpointHeading);
             heading += step * curvature;
-            travelled += step;
+            traveled += step;
         }
         return { x, y, heading };
     }
@@ -223,15 +223,15 @@ export class RoutePlan {
         let x = state.startX;
         let y = state.startY;
         let heading = state.startHeading;
-        let travelled = 0;
-        while (travelled < core.length) {
-            const step = Math.min(INTEGRATION_STEP, core.length - travelled);
-            const curvature = curvatureAtDistance(state, travelled + step * 0.5);
+        let traveled = 0;
+        while (traveled < core.length) {
+            const step = Math.min(INTEGRATION_STEP, core.length - traveled);
+            const curvature = curvatureAtDistance(state, traveled + step * 0.5);
             const midpointHeading = heading + step * 0.5 * curvature;
             x += step * Math.cos(midpointHeading);
             y += step * Math.sin(midpointHeading);
             heading += step * curvature;
-            travelled += step;
+            traveled += step;
         }
         state.endX = x;
         state.endY = y;
