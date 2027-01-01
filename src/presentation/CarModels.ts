@@ -105,7 +105,7 @@ const CAR_MODELS: Record<string, CarModelDefinition> = {
     hypercar: {
         id: "hypercar",
         label: "Hypercar",
-        url: sportsUrl,
+        url: electricUrl,
         scale: 1,
         offset: [0, 0, 0],
         paintMaterial: "body_pbr",

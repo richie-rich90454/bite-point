@@ -12,6 +12,8 @@ import type { AbstractMesh, Mesh, Scene, ShadowGenerator } from "../babylon";
 import type { CarModelDefinition } from "../CarModels";
 import type { CameraMode } from "../CockpitController";
 import type { DetailedWheel } from "./types";
+import { applyCarAppearance } from "./carAppearance";
+import { bodyTintFor, kitFor } from "./carKits";
 
 export interface DetailedCarLoaderDeps {
     scene: Scene;
@@ -28,6 +30,9 @@ export class DetailedCarLoader {
     importedCar: TransformNode | null = null;
     importedWheels: Array<DetailedWheel | null> = [];
     readonly importedPaintMaterials: PBRMaterial[] = [];
+    private readonly importedTrimPaintMaterials: PBRMaterial[] = [];
+    private paintColor: string | null = null;
+    private requestedModelId: string | null = null;
     importedModelId: string | null = null;
     usingImportedCar = false;
     carAssetPending = true;
@@ -40,14 +45,17 @@ export class DetailedCarLoader {
         this.scene = deps.scene;
     }
 
-    load(model: CarModelDefinition): void {
+    load(model: CarModelDefinition, paintColor?: string): void {
         const token = ++this.carLoadToken;
+        this.paintColor = paintColor ?? model.defaultPaint;
+        this.requestedModelId = model.id;
         if (this.importedCar) {
             this.importedCar.dispose(false, false);
             this.importedCar = null;
         }
         this.importedWheels = [];
         this.importedPaintMaterials.length = 0;
+        this.importedTrimPaintMaterials.length = 0;
         this.importedModelId = null;
         this.usingImportedCar = false;
         this.carAssetPending = true;
@@ -74,7 +82,7 @@ export class DetailedCarLoader {
                     steer: TransformNode | null;
                     angle: number;
                 } | null> = [null, null, null, null];
-                const wheelGround: Array<{ x: number; z: number; radius: number }> = [];
+                const wheelGround: Array<{ x: number; y: number; z: number; radius: number }> = [];
                 for (const mesh of result.meshes) {
                     mesh.isPickable = false;
                     mesh.receiveShadows = true;
@@ -97,11 +105,13 @@ export class DetailedCarLoader {
                         node.position.setAll(0);
                         node.rotationQuaternion = null;
                         node.rotation.setAll(0);
-                        const front = wheelMatch[1]!.toLowerCase().startsWith("f");
-                        const index = (front ? 0 : 2) + (originalPosition.x > 0 ? 1 : 0);
+                        const code = wheelMatch[1]!.toLowerCase();
+                        const front = code.startsWith("f");
+                        const index = code === "fl" ? 0 : code === "fr" ? 1 : code === "rl" ? 2 : 3;
                         wheelEntries[index] = { spin: node, steer: front ? pivot : null, angle: 0 };
                         wheelGround.push({
                             x: groundPosition.x,
+                            y: groundPosition.y,
                             z: groundPosition.z,
                             radius: Math.max(extend.y, extend.z),
                         });
@@ -206,20 +216,23 @@ export class DetailedCarLoader {
                     if (mesh.material instanceof PBRMaterial) materials.add(mesh.material);
                 }
                 this.importedPaintMaterials.length = 0;
+                this.importedTrimPaintMaterials.length = 0;
+                const kit = kitFor(model.id);
                 for (const material of materials) {
                     const name = material.name.toLowerCase();
-                    material.maxSimultaneousLights = 6;
+                    material.maxSimultaneousLights = 8;
                     if (name.includes(model.paintMaterial.toLowerCase())) {
-                        // Keep the authored Grab3D body texture (panel lines, badges, trim);
-                        // it gives the car far more detail than a flat color override.
+                        // Tint the authored texture instead of flattening it so panel lines,
+                        // badges and texture shading remain visible.
                         material.albedoColor = Color3.White();
-                        material.metallic = 0.45;
-                        material.roughness = 0.32;
+                        material.metallic = 0.42;
+                        material.roughness = 0.3;
                         material.clearCoat.isEnabled = true;
-                        material.clearCoat.intensity = 0.8;
-                        material.clearCoat.roughness = 0.08;
+                        material.clearCoat.intensity = 0.85;
+                        material.clearCoat.roughness = 0.07;
                         material.clearCoat.indexOfRefraction = 1.52;
-                        material.environmentIntensity = 1.0;
+                        material.environmentIntensity = 1.05;
+                        this.importedPaintMaterials.push(material);
                     } else if (name.includes("window_glass")) {
                         material.albedoColor = new Color3(0.045, 0.06, 0.072);
                         material.metallic = 0.12;
@@ -235,18 +248,18 @@ export class DetailedCarLoader {
                         material.environmentIntensity = 0.4;
                         material.clearCoat.isEnabled = false;
                     } else if (name.includes("hubcap")) {
-                        material.albedoColor = new Color3(0.6, 0.62, 0.64);
-                        material.metallic = 0.55;
-                        material.roughness = 0.3;
-                        material.environmentIntensity = 1.1;
+                        material.albedoColor = Color3.FromHexString(kit.rimColor ?? "#9aa0a6");
+                        material.metallic = 0.68;
+                        material.roughness = 0.26;
+                        material.environmentIntensity = 1.15;
                     } else if (name.includes("_rim")) {
-                        material.albedoColor = new Color3(0.72, 0.75, 0.78);
+                        material.albedoColor = Color3.FromHexString(kit.rimColor ?? "#b9bec2");
                         material.metallic = 0.95;
-                        material.roughness = 0.16;
-                        material.environmentIntensity = 1.35;
+                        material.roughness = 0.14;
+                        material.environmentIntensity = 1.4;
                         material.clearCoat.isEnabled = true;
-                        material.clearCoat.intensity = 0.5;
-                        material.clearCoat.roughness = 0.1;
+                        material.clearCoat.intensity = 0.55;
+                        material.clearCoat.roughness = 0.08;
                     } else if (name.includes("trim_charcoal")) {
                         material.albedoColor = new Color3(0.032, 0.034, 0.04);
                         material.metallic = 0.25;
@@ -273,12 +286,13 @@ export class DetailedCarLoader {
                         material.emissiveIntensity = 0.6;
                         material.environmentIntensity = 1.3;
                     } else if (name.includes("paint_")) {
-                        material.metallic = 0.6;
+                        material.metallic = 0.55;
                         material.roughness = 0.25;
                         material.clearCoat.isEnabled = true;
                         material.clearCoat.intensity = 0.8;
                         material.clearCoat.roughness = 0.08;
                         material.environmentIntensity = 1.15;
+                        this.importedTrimPaintMaterials.push(material);
                     } else if (name.includes("charge_port_ring")) {
                         material.emissiveColor = new Color3(0.12, 0.55, 0.42);
                         material.emissiveIntensity = 1.2;
@@ -286,6 +300,30 @@ export class DetailedCarLoader {
                     }
                 }
 
+                this.applyPaintColor(this.paintColor ?? model.defaultPaint);
+                const sx = root.scaling.x || 1;
+                const sy = root.scaling.y || 1;
+                const sz = root.scaling.z || 1;
+                applyCarAppearance(
+                    this.scene,
+                    root,
+                    model.id,
+                    {
+                        minX: (bounds.min.x - root.position.x) / sx,
+                        maxX: (bounds.max.x - root.position.x) / sx,
+                        minY: (bounds.min.y - root.position.y) / sy,
+                        maxY: (bounds.max.y - root.position.y) / sy,
+                        minZ: (bounds.min.z - root.position.z) / sz,
+                        maxZ: (bounds.max.z - root.position.z) / sz,
+                    },
+                    wheelGround.map((wheel) => ({
+                        x: (wheel.x - root.position.x) / sx,
+                        y: (wheel.y - root.position.y) / sy,
+                        z: (wheel.z - root.position.z) / sz,
+                        radius: wheel.radius,
+                    })),
+                    this.deps.shadows,
+                );
                 this.importedWheels = wheelEntries;
                 this.importedCar = root;
                 this.importedModelId = model.id;
@@ -308,9 +346,11 @@ export class DetailedCarLoader {
     }
 
     applyPaintColor(color: string): void {
-        const linearColor = Color3.FromHexString(color).toLinearSpace();
-        for (const material of this.importedPaintMaterials) {
-            material.albedoColor = linearColor;
-        }
+        this.paintColor = color;
+        const modelId = this.importedModelId ?? this.requestedModelId ?? "";
+        const tint = bodyTintFor(modelId, color);
+        for (const material of this.importedPaintMaterials) material.albedoColor = tint;
+        const trim = Color3.FromHexString(color);
+        for (const material of this.importedTrimPaintMaterials) material.albedoColor = trim;
     }
 }

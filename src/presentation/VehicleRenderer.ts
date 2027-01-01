@@ -192,7 +192,7 @@ export class VehicleRenderer {
             getCameraMode: () => this.lastCameraMode,
             onLoadFailed: () => this.setCameraMode(this.lastCameraMode),
         });
-        this.detailedCar.load(resolveCarModel(this.carModelId));
+        this.detailedCar.load(resolveCarModel(this.carModelId), this.carPaintColor);
         const cockpitMeshes = new Set(this.cockpitGroup.getChildMeshes());
         for (const mesh of this.carRoot.getChildMeshes()) {
             if (!cockpitMeshes.has(mesh)) this.exteriorMeshes.push(mesh);
@@ -368,7 +368,7 @@ export class VehicleRenderer {
             if (paintChanged) this.detailedCar.applyPaintColor(this.carPaintColor);
             return;
         }
-        this.detailedCar.load(model);
+        this.detailedCar.load(model, this.carPaintColor);
     }
 
     setWipers(mode: number): void {
