@@ -99,11 +99,13 @@ export class SimulatorApplication {
             this.selectedMap.seed,
             this.selectedMap.routeMode,
             this.selectedMap.themeSequence,
+            this.selectedMap.id,
         );
         this.worldStraight = new WorldGenerator(
             this.selectedMap.seed,
             "straight",
             this.selectedMap.themeSequence,
+            this.selectedMap.id,
         );
         this.road = new RoadContactProvider();
         this.simulation = new VehicleSimulation(this.config, this.road);

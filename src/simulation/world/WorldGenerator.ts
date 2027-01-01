@@ -37,6 +37,7 @@ export class WorldGenerator {
         seed = 0,
         readonly routeMode: RouteMode = "curved",
         readonly themeSequence: readonly RouteKind[] = [],
+        readonly mapId = "",
     ) {
         this.seed = seed >>> 0;
         this.terrain = new TerrainProfile(this.seed);

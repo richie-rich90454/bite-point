@@ -153,11 +153,13 @@ export function rebuildWorlds(app: SimulatorApplication): void {
         app.selectedMap.seed,
         app.selectedMap.routeMode,
         app.selectedMap.themeSequence,
+        app.selectedMap.id,
     );
     app.worldStraight = new WorldGenerator(
         app.selectedMap.seed,
         "straight",
         app.selectedMap.themeSequence,
+        app.selectedMap.id,
     );
 }
 

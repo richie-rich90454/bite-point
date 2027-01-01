@@ -8,6 +8,7 @@ import { CityStreetBuilder } from "./CityStreet";
 import { CityThemeBuilder } from "./CityTheme";
 import { CoastThemeBuilder } from "./CoastTheme";
 import { IndustrialThemeBuilder } from "./IndustrialTheme";
+import { MapLandmarksBuilder } from "./MapLandmarks";
 import { StructureThemeBuilder } from "./StructureTheme";
 
 export class ThemeBuilder {
@@ -30,6 +31,7 @@ export class ThemeBuilder {
         if (theme !== "tunnel" && theme !== "bridge" && theme !== "city") {
             new CityStreetBuilder(this.kit).buildDelineators();
         }
+        new MapLandmarksBuilder(this.kit).build(theme);
         switch (theme) {
             case "city":
                 new CityThemeBuilder(this.kit).buildCity();

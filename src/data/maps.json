@@ -2,108 +2,148 @@
     {
         "id": "city-center",
         "name": "City Center",
-        "description": "Endless downtown grid: cross streets, intersections and towers on both sides.",
+        "description": "Endless downtown grid with towers, newsstand kiosks, subway canopies and fountain plazas.",
         "kind": "endless",
         "layout": "grid",
         "seed": 1101,
         "routeMode": "curved",
         "themeSequence": ["city"],
-        "start": { "x": 60, "y": -7, "heading": 0 }
+        "start": {
+            "x": 60,
+            "y": -7,
+            "heading": 0
+        }
     },
     {
         "id": "industrial-district",
         "name": "Industrial District",
-        "description": "Warehouses, container yards, chimneys and chain-link fences.",
+        "description": "Warehouses, container stacks, rail sidings, chimneys, flare stacks and chain-link fences.",
         "kind": "endless",
         "seed": 1202,
         "routeMode": "curved",
         "themeSequence": ["industrial"],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "coastal-highway",
         "name": "Coastal Highway",
-        "description": "Seaside sweepers with water, beaches, palms and the odd bridge.",
+        "description": "Seaside sweepers with beaches, palms, lighthouses, surf shacks, lifeguard towers and the odd bridge.",
         "kind": "endless",
         "seed": 1303,
         "routeMode": "curved",
         "themeSequence": ["coast", "bridge", "coast"],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "alpine-pass",
         "name": "Alpine Pass",
-        "description": "Climbs, descents and esses through rock, pines and snow.",
+        "description": "Climbs, descents and esses through rock, pines, snow, hay barns and avalanche fences.",
         "kind": "endless",
         "seed": 1404,
         "routeMode": "curved",
         "themeSequence": ["climb", "descent", "esses", "climb"],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "forest-run",
         "name": "Forest Run",
-        "description": "Tight forest roads walled with broadleaf trees and undergrowth.",
+        "description": "Tight forest roads walled with broadleaf trees, fire lookout towers and creek footbridges.",
         "kind": "endless",
         "seed": 1505,
         "routeMode": "curved",
         "themeSequence": ["forest"],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "tunnel-run",
         "name": "Tunnel Run",
-        "description": "Long concrete galleries with ceiling lights and no daylight.",
+        "description": "Long concrete galleries with ceiling light pools, ventilation fans and emergency cabinets.",
         "kind": "endless",
         "seed": 1606,
         "routeMode": "curved",
         "themeSequence": ["tunnel"],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "bridge-crossing",
         "name": "Bridge Crossing",
-        "description": "Elevated decks, pylons and railings over open water.",
+        "description": "Elevated decks, suspension towers, stay cables and barges over open water.",
         "kind": "endless",
         "seed": 1707,
         "routeMode": "curved",
         "themeSequence": ["bridge", "bridge", "coast"],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "summit",
         "name": "Summit",
-        "description": "High-altitude climb to a summit crest, then a long descent.",
+        "description": "High-altitude climb to a summit crest with a weather station and radio tower.",
         "kind": "endless",
         "seed": 1808,
         "routeMode": "curved",
         "themeSequence": ["climb", "summit", "descent", "climb"],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "endless-straight",
         "name": "Endless Straight",
-        "description": "The unbending proving straight: no curves, no excuses.",
+        "description": "The unbending proving straight with timing towers, bleachers, range boards and distant mesas.",
         "kind": "endless",
         "seed": 1909,
         "routeMode": "straight",
         "themeSequence": ["straight"],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "endless-curves",
         "name": "Endless Curves",
-        "description": "Sweepers and esses forever, with just enough straight to catch your breath.",
+        "description": "Sweepers and esses forever past stone walls, hedgerows, farmhouses, barns and village clusters.",
         "kind": "endless",
         "seed": 2010,
         "routeMode": "curved",
         "themeSequence": ["sweep", "esses", "sweep", "esses"],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "world-tour",
         "name": "World Tour",
-        "description": "Every theme in the book, cycling through city, coast, pass and tunnel.",
+        "description": "Every theme in the book, joined by region gateway arches.",
         "kind": "endless",
         "seed": 2026,
         "routeMode": "curved",
@@ -120,17 +160,25 @@
             "descent",
             "summit"
         ],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "serpentine-pass",
         "name": "Serpentine Pass",
-        "description": "A high alpine pass with long climbs, tight switchbacks, rock walls, viaducts and snow-line views.",
+        "description": "A high alpine pass with viaduct piers, guardrails, chevrons, stone tunnel portals and snow-line views.",
         "kind": "endless",
         "seed": 2127,
         "routeMode": "curved",
         "themeSequence": ["climb", "esses", "summit", "descent", "esses"],
-        "start": { "x": 0, "y": 0, "heading": 0 }
+        "start": {
+            "x": 0,
+            "y": 0,
+            "heading": 0
+        }
     },
     {
         "id": "proving-ground",
@@ -140,6 +188,10 @@
         "seed": 999,
         "routeMode": "straight",
         "themeSequence": ["tutorial"],
-        "start": { "x": -14, "y": -12, "heading": 0 }
+        "start": {
+            "x": -14,
+            "y": -12,
+            "heading": 0
+        }
     }
 ]
